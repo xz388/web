@@ -259,6 +259,7 @@ html[dir="rtl"] { font-size: 18px; }
     </div>
   </div>
 </div>
+<script>try{var _l=localStorage.getItem('bhLang');if(_l==='en'||_l==='ar')document.getElementById('tapOverlay').classList.add('hidden')}catch(e){}</script>
 
 <!-- ===== TOP NAV ===== -->
 <div class="top-nav" dir="ltr">
@@ -705,14 +706,40 @@ function startTrackFromSaved() {
     audio.src = playlist[1].src;
     audio.load();
     drawSpectrum();
+    playAuto();
+}
+// Audible autoplay where allowed; otherwise play muted and unmute on first interaction
+var audioUnlockArmed = false;
+function armAudioUnlock(wasMuted) {
+    if (audioUnlockArmed || wasMuted) return;
+    audioUnlockArmed = true;
+    function unlock() {
+        audio.muted = false;
+        if (audio.paused) { var p = audio.play(); if (p && p.catch) p.catch(function(){}); }
+        ['click','touchstart','keydown','pointerdown'].forEach(function(ev) { document.removeEventListener(ev, unlock, true); });
+    }
+    ['click','touchstart','keydown','pointerdown'].forEach(function(ev) { document.addEventListener(ev, unlock, true); });
+}
+function playAuto() {
+    var wasMuted = audio.muted;
+    try {
+        var s = JSON.parse(localStorage.getItem('bhAudio') || '{}');
+        if (typeof s.muted === 'boolean') { audio.muted = s.muted; wasMuted = s.muted; }
+        if (typeof s.vol === 'number') audio.volume = s.vol;
+    } catch(e) {}
     var p = audio.play();
-    if (p) p.then(function() { isPlaying = true; playBtn.textContent = '⏸'; }).catch(function(e) { console.warn('audio play:', e); });
+    if (!p || !p.catch) return;
+    p.catch(function() {
+        audio.muted = true;
+        var q = audio.play();
+        if (q && q.catch) q.catch(function(){});
+        armAudioUnlock(wasMuted);
+    });
 }
 function initAudio() {
     audio.src = playlist[0].src;
     audio.load();
-    var p = audio.play();
-    if (p) p.then(function() { isPlaying = true; playBtn.textContent = '⏸'; }).catch(function(e) { console.warn('audio play:', e); });
+    playAuto();
     currentTrack = 0;
     drawSpectrum();
     countValidTracks(function(valid) {
@@ -724,6 +751,8 @@ function initAudio() {
 
 renderStatus();fetchBM();fetchTimer();setInterval(fetchBM,60000);setInterval(fetchFB,30000);setInterval(fetchTimer,30000);
 document.querySelectorAll('[data-i18n]').forEach(function(el){var textSpan=el.querySelector('.text');if(textSpan)textSpan.setAttribute('data-i18n-orig',textSpan.textContent);else el.setAttribute('data-i18n-orig',el.textContent)});applyNavLang();
+// Returning visitors: language already saved -> skip the chooser and start music automatically
+(function(){try{var l=localStorage.getItem('bhLang');if(l==='en'||l==='ar')setLang(l)}catch(e){}})();
 </script>
 </body>
 </html>

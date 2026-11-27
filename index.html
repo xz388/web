@@ -875,6 +875,7 @@
     </div>
   </div>
 </div>
+<script>try{var _l=localStorage.getItem('bhLang');if(_l==='en'||_l==='ar')document.getElementById('tapOverlay').classList.add('hidden')}catch(e){}</script>
 
 <!-- Cursor Glow -->
 <div id="cursorGlow"></div>
@@ -1639,14 +1640,40 @@ function startTrackFromSaved() {
     audio.src = playlist[0].src;
     audio.load();
     drawSpectrum();
+    playAuto();
+}
+// Audible autoplay where allowed; otherwise play muted and unmute on first interaction
+var audioUnlockArmed = false;
+function armAudioUnlock(wasMuted) {
+    if (audioUnlockArmed || wasMuted) return;
+    audioUnlockArmed = true;
+    function unlock() {
+        audio.muted = false;
+        if (audio.paused) { var p = audio.play(); if (p && p.catch) p.catch(function(){}); }
+        ['click','touchstart','keydown','pointerdown'].forEach(function(ev) { document.removeEventListener(ev, unlock, true); });
+    }
+    ['click','touchstart','keydown','pointerdown'].forEach(function(ev) { document.addEventListener(ev, unlock, true); });
+}
+function playAuto() {
+    var wasMuted = audio.muted;
+    try {
+        var s = JSON.parse(localStorage.getItem('bhAudio') || '{}');
+        if (typeof s.muted === 'boolean') { audio.muted = s.muted; wasMuted = s.muted; }
+        if (typeof s.vol === 'number') audio.volume = s.vol;
+    } catch(e) {}
     var p = audio.play();
-    if (p) p.then(function() { isPlaying = true; playBtn.textContent = '⏸'; }).catch(function(e) { console.warn('audio play:', e); });
+    if (!p || !p.catch) return;
+    p.catch(function() {
+        audio.muted = true;
+        var q = audio.play();
+        if (q && q.catch) q.catch(function(){});
+        armAudioUnlock(wasMuted);
+    });
 }
 function initAudio() {
     audio.src = playlist[0].src;
     audio.load();
-    var p = audio.play();
-    if (p) p.then(function() { isPlaying = true; playBtn.textContent = '⏸'; }).catch(function(e) { console.warn('audio play:', e); });
+    playAuto();
     currentTrack = 0;
     drawSpectrum();
     countValidTracks(function(valid) {
@@ -1917,7 +1944,7 @@ document.addEventListener('keydown', e => {
 // best player announcement
 (function(){
     var data; try{data=JSON.parse(localStorage.getItem('bhLeaderboard'));if(!data||!data.length)throw''}catch(e){data=null}
-    var sorted=data.slice().sort(function(a,b){var ma=(a.goals||0)*100+(a.assists||0)*50+(a.saves||0)*50,mb=(b.goals||0)*100+(b.assists||0)*50+(b.saves||0)*50;if(a.champion!==b.champion)return b.champion-a.champion;if(a.mvp!==b.mvp)return b.mvp-a.mvp;return ma!==mb?mb-ma:0});
+    var sorted=(data||[]).slice().sort(function(a,b){var ma=(a.goals||0)*100+(a.assists||0)*50+(a.saves||0)*50,mb=(b.goals||0)*100+(b.assists||0)*50+(b.saves||0)*50;if(a.champion!==b.champion)return b.champion-a.champion;if(a.mvp!==b.mvp)return b.mvp-a.mvp;return ma!==mb?mb-ma:0});
     if(sorted.length){var top=sorted[0];var bn=document.getElementById('bestPlayerName');var bb=document.getElementById('bestPlayerBanner');if(bn&&bb){var nm=top.nameAr?top.name+' ('+top.nameAr+')':top.name;bn.textContent=nm;bb.style.display='block'}}
 })();
 
@@ -1943,6 +1970,8 @@ function closeMenu() {
 function handleTap() {
     setLang(currentLang);
 }
+// Returning visitors: language already saved -> skip the chooser and start music automatically
+(function(){try{var l=localStorage.getItem('bhLang');if(l==='en'||l==='ar')setLang(l)}catch(e){}})();
 </script>
 </body>
 </html>
