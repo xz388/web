@@ -249,6 +249,7 @@ function renderLBEditor() {
             lbField('⚽','goals',p.goals||0)+
             lbField('🎯','assists',p.assists||0)+
             lbField('🛡️','saves',p.saves||0)+
+            lbField('🎮','games',p.games||0)+
             '<button class="lb-zero" data-idx="'+i+'">0</button>'+
         '</div>';
     }).join('');
@@ -302,7 +303,8 @@ document.getElementById('lbSave').addEventListener('click', function() {
             mvp: val('mvp'),
             goals: val('goals'),
             assists: val('assists'),
-            saves: val('saves')
+            saves: val('saves'),
+            games: val('games')
         });
     });
     var savedLocally = true;

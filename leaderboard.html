@@ -198,10 +198,13 @@ canvas{position:absolute;inset:0;pointer-events:none;z-index:0}
 .mr .vl{font-family:'Orbitron',monospace;font-size:1.4rem;font-weight:700}
 .mr .vl.gd{color:#ffd700}.mr .vl.pu{color:#b084e0}.mr .vl.bl{color:#60a0ff}
 .md{height:1px;background:linear-gradient(90deg,transparent,rgba(255,215,0,.03),transparent);margin:8px 0}
-.mmx{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px;margin-top:10px}
+.mmx{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:10px}
+@media(max-width:520px){.mmx{grid-template-columns:1fr 1fr}}
 .mi2{text-align:center;padding:14px;border-radius:8px;background:rgba(255,255,255,.003);border:1px solid rgba(255,255,255,.008)}
 .mi2 .lb{font-size:.55rem;color:#4848aa;text-transform:uppercase;letter-spacing:1px}
 .mi2 .vl{font-family:'Orbitron',monospace;font-size:1.1rem;font-weight:700;color:#7a7abb;margin-top:3px}
+.mr .vw{display:flex;flex-direction:column;align-items:flex-end}
+.avg{font-family:'Orbitron',monospace;font-size:.52rem;color:#4a4a86;margin-top:2px;letter-spacing:.5px;white-space:nowrap}
 .mrt{display:table;margin:0 auto 14px;padding:6px 26px;border-radius:8px;font-size:.65rem;letter-spacing:2px;font-weight:600;font-family:'Orbitron',monospace;background:rgba(255,215,0,.04);color:#ffd700;border:1px solid rgba(255,215,0,.08)}
 .mtp{text-align:center;margin-top:10px;font-size:.55rem;color:#3a3a7a}
 
@@ -356,6 +359,7 @@ html[dir="rtl"] { font-size: 18px; }
             <a href="index.html" class="nav-btn" data-i18n="navHome">Home</a>
             <a href="leaderboard.html" class="nav-btn active" data-i18n="navLeaderboard">Leaderboard</a>
             <a href="world-records.html" class="nav-btn" data-i18n="navWorldRecords">World Records</a>
+            <a href="wrpg.html" class="nav-btn">W R P G</a>
             <a href="server-status.html" class="nav-btn" data-i18n="navServer">Server</a>
         </div>
         <button class="lang-btn" onclick="toggleLang()" title="Language">🌐</button>
@@ -367,6 +371,7 @@ html[dir="rtl"] { font-size: 18px; }
     <a href="index.html" class="menu-item" data-i18n="navHome"><span class="icon">🏠</span> <span class="text">Home</span></a>
     <a href="leaderboard.html" class="menu-item active" data-i18n="navLeaderboard"><span class="icon">📊</span> <span class="text">Leaderboard</span></a>
     <a href="world-records.html" class="menu-item" data-i18n="menuWorldRecords"><span class="icon">🏆</span> <span class="text">World Records</span></a>
+    <a href="wrpg.html" class="menu-item"><span class="icon">📈</span> <span class="text">W R P G</span></a>
     <a href="server-status.html" class="menu-item" data-i18n="navServer"><span class="icon">🖥️</span> <span class="text">Server</span></a>
     <a href="archive.html" class="menu-item" data-i18n="menuArchive"><span class="icon">📦</span> <span class="text">Archive</span></a>
     <div class="menu-divider"></div>
@@ -439,6 +444,9 @@ var lang = {
         goals: '⚽ Goals',
         assists: '🎯 Assists',
         saves: '🛡️ Saves',
+        games: '🎮 Games',
+        perGame: '/ game',
+        gamesHint: 'total matches',
         loading: 'Loading...',
         breakdown: 'MMR Breakdown',
         goalPt: 'Goal = 100',
@@ -464,6 +472,9 @@ var lang = {
         goals: '⚽ أهداف',
         assists: '🎯 تمريرات',
         saves: '🛡️ تصديات',
+        games: '🎮 مباريات',
+        perGame: '/ مباراة',
+        gamesHint: 'إجمالي المباريات',
         loading: 'جاري التحميل...',
         breakdown: 'تفصيل النقاط',
         goalPt: 'هدف = 100',
@@ -484,9 +495,35 @@ var lang = {
 
 function gd(){try{var d=JSON.parse(localStorage.getItem('bhLeaderboard'));if(Array.isArray(d)&&d.length)return d;if(d&&typeof d==='object'){var a=[];for(var k in d){if(d.hasOwnProperty(k))a.push(d[k])}if(a.length)return a}}catch(e){}return null}
 function mr(p){return(p.goals||0)*100+(p.assists||0)*50+(p.saves||0)*50}
+function pgNum(v){var n=parseInt(v,10);return isNaN(n)||n<0?0:n}
+function fmtAvg(n){return (Math.round(n*100)/100).toString()}
 function rp(pl){if(!pl||!pl.length)return [];var s=pl.slice().sort(function(a,b){if(a.champion!==b.champion)return b.champion-a.champion;if(a.mvp!==b.mvp)return b.mvp-a.mvp;var ma=mr(a),mb=mr(b);return ma!==mb?mb-ma:0});var r=[],cr=1;for(var i=0;i<s.length;i++){if(i>0&&!(s[i].champion===s[i-1].champion&&s[i].mvp===s[i-1].mvp&&mr(s[i])===mr(s[i-1])))cr=i+1;r.push({player:s[i],rank:cr})}return r}
 var ML=['','🥇','🥈','🥉'];
-function sm(r){var isAr=currentLang==='ar';var l=isAr?lang.ar:lang.en;var p=r.player,m=mr(p);document.getElementById('mcon').innerHTML='<div class="mrt">'+(r.rank<=3?ML[r.rank]:'')+' '+(r.rank===1?l.rank1:r.rank===2?l.rank2:r.rank===3?l.rank3:'#'+r.rank)+'</div><h2>'+p.name+'</h2><div class="sn">'+(p.nameAr||'')+'</div><div class="ms"><div class="mr"><span class="lb">'+l.champLabel+'</span><span class="vl gd">x'+p.champion+'</span></div><div class="mr"><span class="lb">'+l.mvpLabel+'</span><span class="vl pu">x'+p.mvp+'</span></div><div class="md"></div><div class="mr"><span class="lb">'+l.mmrTotal+'</span><span class="vl bl">'+m+'</span></div></div><div class="md"></div><div style="font-size:.6rem;color:#4848aa;letter-spacing:1px;margin:10px 0 6px;text-align:center">'+l.breakdown+'</div><div class="mmx"><div class="mi2"><div class="lb">'+l.goals+'</div><div class="vl">'+(p.goals||0)+'</div></div><div class="mi2"><div class="lb">'+l.assists+'</div><div class="vl">'+(p.assists||0)+'</div></div><div class="mi2"><div class="lb">'+l.saves+'</div><div class="vl">'+(p.saves||0)+'</div></div></div><div class="mtp">'+l.goalPt+' · '+l.assistPt+' · '+l.savePt+'</div>';document.getElementById('mo').classList.add('sh')}
+function sm(r){
+    var isAr=currentLang==='ar',l=isAr?lang.ar:lang.en,p=r.player,m=mr(p),g=pgNum(p.games);
+    function avg(v){return (g>0?fmtAvg(pgNum(v)/g):'0')+' '+l.perGame}
+    function row(label,total,cls,v){return '<div class="mr"><span class="lb">'+label+'</span><span class="vw"><span class="vl '+cls+'">'+total+'</span><span class="avg">'+avg(v)+'</span></span></div>'}
+    function box(label,total,v){return '<div class="mi2"><div class="lb">'+label+'</div><div class="vl">'+total+'</div><div class="avg">'+avg(v)+'</div></div>'}
+    document.getElementById('mcon').innerHTML=
+        '<div class="mrt">'+(r.rank<=3?ML[r.rank]:'')+' '+(r.rank===1?l.rank1:r.rank===2?l.rank2:r.rank===3?l.rank3:'#'+r.rank)+'</div>'+
+        '<h2>'+p.name+'</h2><div class="sn">'+(p.nameAr||'')+'</div>'+
+        '<div class="ms">'+
+            row(l.champLabel,'x'+pgNum(p.champion),'gd',p.champion)+
+            row(l.mvpLabel,'x'+pgNum(p.mvp),'pu',p.mvp)+
+            '<div class="md"></div>'+
+            row(l.mmrTotal,m,'bl',m)+
+        '</div>'+
+        '<div class="md"></div>'+
+        '<div style="font-size:.6rem;color:#4848aa;letter-spacing:1px;margin:10px 0 6px;text-align:center">'+l.breakdown+'</div>'+
+        '<div class="mmx">'+
+            box(l.goals,pgNum(p.goals),p.goals)+
+            box(l.assists,pgNum(p.assists),p.assists)+
+            box(l.saves,pgNum(p.saves),p.saves)+
+            '<div class="mi2"><div class="lb">'+l.games+'</div><div class="vl">'+g+'</div><div class="avg">'+l.gamesHint+'</div></div>'+
+        '</div>'+
+        '<div class="mtp">'+l.goalPt+' · '+l.assistPt+' · '+l.savePt+'</div>';
+    document.getElementById('mo').classList.add('sh')
+}
 function render(){var isAr=currentLang==='ar';var l=isAr?lang.ar:lang.en;var data=gd(),ranked=rp(data);var st=document.getElementById('pst'),lw=document.getElementById('lw');var top3=ranked.slice(0,3);st.innerHTML=top3.length?[top3[1]||null,top3[0],top3[2]||null].map(function(r){if(!r)return'<div class="pc" style="visibility:hidden"></div>';var p=r.player,c='pc p'+r.rank;var t=r.rank===1?l.rank1:r.rank===2?l.rank2:l.rank3;var na=p.name+(p.nameAr?' <span class="ar">('+p.nameAr+')</span>':'');var m=mr(p);return '<div class="'+c+'" data-idx="'+ranked.indexOf(r)+'"><div class="pb">'+(r.rank===1?'<div class="crn">👑</div>':'')+'<div class="glow"></div>'+(r.rank===1?'<div class="shimmer"></div>':'')+'<div class="cr"></div><div class="ff"></div><div class="sf"></div><div class="sh"></div><div class="px"><span class="pm">'+ML[r.rank]+'</span><span class="pt">'+t+'</span><span class="pn">'+na+'</span><div class="ps"><span>'+l.champion+' <span class="nm">'+p.champion+'</span></span></div><div class="ps"><span>'+l.mvp+' <span class="nm">'+p.mvp+'</span></span><span>'+l.mmr+' <span class="nm">'+m+'</span></span></div></div></div><div class="sl">'+(r.rank===1?'C H A M P I O N':r.rank===2?'R U N N E R   U P':'T H I R D   P L A C E')+'</div><div class="pbse"></div></div>'}).join(''):'';var rest=ranked.slice(3);if(!ranked.length){lw.innerHTML='<div class="emp"><span class="bg">⏳</span><div class="tx">'+l.loading+'</div></div>';return}lw.innerHTML=rest.map(function(r){var p=r.player,m=mr(p);return '<div class="pcd" data-idx="'+ranked.indexOf(r)+'"><div class="rb">'+r.rank+'</div><div class="pi"><div><span class="nm">'+p.name+(p.nameAr?' <span class="ar">('+p.nameAr+')</span>':'')+'</span></div><div class="sr"><span class="sc cp">'+l.champion+' <span class="nm">'+p.champion+'</span></span><span class="sc mv">'+l.mvp+' <span class="nm">'+p.mvp+'</span></span><span class="sc mr">'+l.mmr+' <span class="nm">'+m+'</span></span></div></div></div>'}).join('');document.querySelectorAll('.pcd').forEach(function(c,i){c.style.animation='none';void c.offsetHeight;c.style.animation='cs .5s ease '+(i*.04)+'s both'});document.querySelectorAll('.pc:not([style*="visibility"]),.pcd').forEach(function(el){el.addEventListener('click',function(e){var idx=parseInt(this.getAttribute('data-idx'));var r2=rp(gd());if(r2[idx])sm(r2[idx])})})}
 document.getElementById('mc').addEventListener('click',function(){document.getElementById('mo').classList.remove('sh')});
 document.getElementById('mo').addEventListener('click',function(e){if(e.target===this)this.classList.remove('sh')});
