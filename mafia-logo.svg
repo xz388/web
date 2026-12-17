@@ -1,0 +1,124 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-label="Mafia logo">
+  <defs>
+    <linearGradient id="bgG" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1a1030"/>
+      <stop offset="50%" stop-color="#0d0818"/>
+      <stop offset="100%" stop-color="#1a1028"/>
+    </linearGradient>
+    <linearGradient id="gold" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#ffe680"/>
+      <stop offset="45%" stop-color="#ffd700"/>
+      <stop offset="100%" stop-color="#b8860b"/>
+    </linearGradient>
+    <linearGradient id="gold2" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#fff2a8"/>
+      <stop offset="50%" stop-color="#ffd700"/>
+      <stop offset="100%" stop-color="#a06800"/>
+    </linearGradient>
+    <linearGradient id="purple" x1="0%" y1="0%" x2="0%" y2="100%">
+      <stop offset="0%" stop-color="#6b4aa8"/>
+      <stop offset="100%" stop-color="#2a1248"/>
+    </linearGradient>
+    <linearGradient id="steel" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#f0f0f5"/>
+      <stop offset="40%" stop-color="#b8bcc8"/>
+      <stop offset="100%" stop-color="#6a6e7a"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="50%" cy="38%" r="45%">
+      <stop offset="0%" stop-color="#ffd700" stop-opacity="0.28"/>
+      <stop offset="100%" stop-color="#ffd700" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="softGlow" x="-10%" y="-10%" width="130%" height="140%">
+      <feGaussianBlur stdDeviation="3" result="blur"/>
+      <feMerge>
+        <feMergeNode in="blur"/>
+        <feMergeNode in="SourceGraphic"/>
+      </feMerge>
+    </filter>
+    <filter id="drop" x="-5%" y="-5%" width="115%" height="130%">
+      <feDropShadow dx="0" dy="4" stdDeviation="4" flood-color="#000" flood-opacity="0.55"/>
+    </filter>
+  </defs>
+
+  <!-- Background tile -->
+  <rect x="16" y="16" width="480" height="480" rx="96" fill="url(#bgG)"/>
+  <rect x="16" y="16" width="480" height="480" rx="96" fill="url(#glow)"/>
+  <rect x="28" y="28" width="456" height="456" rx="84" fill="none" stroke="url(#gold)" stroke-width="2.5" opacity="0.55"/>
+  <rect x="38" y="38" width="436" height="436" rx="76" fill="none" stroke="#ffd700" stroke-width="0.8" opacity="0.18"/>
+
+  <!-- Corner accents -->
+  <path d="M70 110 L70 70 L110 70" fill="none" stroke="url(#gold)" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+  <path d="M402 70 L442 70 L442 110" fill="none" stroke="url(#gold)" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+  <path d="M70 402 L70 442 L110 442" fill="none" stroke="url(#gold)" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+  <path d="M402 442 L442 442 L442 402" fill="none" stroke="url(#gold)" stroke-width="2.5" stroke-linecap="round" opacity="0.7"/>
+
+  <!-- Dagger (behind) -->
+  <g transform="translate(332,118) rotate(28)" filter="url(#drop)">
+    <rect x="-10" y="40" width="20" height="170" rx="3" fill="url(#steel)"/>
+    <rect x="-3" y="45" width="4" height="160" rx="2" fill="#ffffff" opacity="0.35"/>
+    <polygon points="0,0 16,48 -16,48" fill="url(#steel)"/>
+    <polygon points="0,8 7,46 0,42" fill="#ffffff" opacity="0.25"/>
+    <rect x="-34" y="206" width="68" height="14" rx="5" fill="url(#gold2)"/>
+    <rect x="-16" y="218" width="32" height="52" rx="6" fill="#3a1f5c" stroke="url(#gold)" stroke-width="1.5"/>
+    <line x1="-8" y1="228" x2="8" y2="228" stroke="#ffd700" stroke-width="1.2" opacity="0.6"/>
+    <line x1="-8" y1="238" x2="8" y2="238" stroke="#ffd700" stroke-width="1.2" opacity="0.6"/>
+    <line x1="-8" y1="248" x2="8" y2="248" stroke="#ffd700" stroke-width="1.2" opacity="0.6"/>
+    <line x1="-8" y1="258" x2="8" y2="258" stroke="#ffd700" stroke-width="1.2" opacity="0.6"/>
+    <circle cx="0" cy="278" r="10" fill="url(#gold2)"/>
+    <circle cx="0" cy="278" r="4" fill="#7a4ab0" opacity="0.7"/>
+  </g>
+
+  <!-- Fedora hat -->
+  <g filter="url(#drop)">
+    <!-- brim -->
+    <ellipse cx="236" cy="210" rx="148" ry="34" fill="#1a1028" stroke="url(#gold)" stroke-width="2.2"/>
+    <ellipse cx="236" cy="206" rx="142" ry="28" fill="url(#purple)" opacity="0.55"/>
+    <!-- crown -->
+    <path d="M150 208 C150 150 165 112 236 106 C307 112 322 150 322 208" fill="#1c1030" stroke="url(#gold)" stroke-width="2.2"/>
+    <path d="M158 204 C158 154 176 120 236 115 C296 120 314 154 314 204" fill="url(#purple)" opacity="0.35"/>
+    <!-- hat band -->
+    <path d="M148 192 C170 204 302 204 324 192 L322 214 C298 228 174 228 150 214 Z" fill="#120a1f" stroke="url(#gold)" stroke-width="1.8"/>
+    <rect x="272" y="190" width="34" height="28" rx="3" fill="none" stroke="url(#gold)" stroke-width="1.5" opacity="0.9"/>
+    <rect x="278" y="196" width="22" height="16" rx="2" fill="#ffd700" opacity="0.12"/>
+    <!-- crown dent highlight -->
+    <path d="M210 128 C225 140 247 140 262 128" fill="none" stroke="#ffd700" stroke-width="1.2" opacity="0.25"/>
+  </g>
+
+  <!-- Theater mask (half, mysterious) -->
+  <g transform="translate(0,18)" filter="url(#drop)">
+    <path d="M176 238 C176 214 200 198 248 198 C296 198 322 216 324 242 C326 282 306 330 272 348 C258 356 244 356 230 348 C196 330 174 280 176 238 Z"
+          fill="#f3ead8" stroke="url(#gold)" stroke-width="2"/>
+    <!-- mask shading -->
+    <path d="M248 198 C296 198 322 216 324 242 C326 282 306 330 272 348 C262 353 252 355 248 354 L248 198 Z" fill="#d9ccb5" opacity="0.55"/>
+    <!-- eyes -->
+    <path d="M198 262 C208 248 232 246 244 258 C232 270 210 272 198 262 Z" fill="#120a1f"/>
+    <path d="M300 262 C290 248 266 246 254 258 C266 270 288 272 300 262 Z" fill="#120a1f"/>
+    <circle cx="224" cy="259" r="3.5" fill="#ffd700" opacity="0.9"/>
+    <circle cx="274" cy="259" r="3.5" fill="#ffd700" opacity="0.9"/>
+    <!-- brow lines -->
+    <path d="M196 244 C212 232 234 232 246 242" fill="none" stroke="#8a6a3a" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
+    <path d="M302 244 C286 232 264 232 252 242" fill="none" stroke="#8a6a3a" stroke-width="2" stroke-linecap="round" opacity="0.6"/>
+    <!-- nose -->
+    <path d="M246 258 L238 296 L250 302 L262 296 L254 258" fill="none" stroke="#b89a72" stroke-width="1.8" stroke-linejoin="round" opacity="0.7"/>
+    <!-- mouth (subtle smirk) -->
+    <path d="M224 322 C238 334 262 334 280 320" fill="none" stroke="#8a5a5a" stroke-width="2.2" stroke-linecap="round"/>
+    <path d="M232 322 C244 328 258 328 270 321" fill="none" stroke="#8a5a5a" stroke-width="1" stroke-linecap="round" opacity="0.5"/>
+    <!-- crack detail for drama -->
+    <path d="M286 228 L292 252 L284 268 L292 292" fill="none" stroke="#8a6a3a" stroke-width="1.2" opacity="0.25"/>
+  </g>
+
+  <!-- Golden sparkle accents -->
+  <g fill="#ffd700" filter="url(#softGlow)">
+    <polygon points="108,168 113,180 126,182 115,191 118,204 108,196 98,204 101,191 90,182 103,180" opacity="0.85"/>
+    <polygon points="408,286 412,296 423,297 414,304 417,315 408,308 399,315 402,304 393,297 404,296" opacity="0.7" transform="scale(0.85) translate(72,50)"/>
+    <circle cx="392" cy="152" r="3" opacity="0.8"/>
+    <circle cx="118" cy="332" r="2.5" opacity="0.7"/>
+    <circle cx="146" cy="146" r="2" opacity="0.6"/>
+  </g>
+
+  <!-- MAFIA wordmark -->
+  <g filter="url(#softGlow)">
+    <text x="256" y="438" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="72" font-weight="700" letter-spacing="14" fill="url(#gold)">MAFIA</text>
+  </g>
+  <text x="256" y="466" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="16" letter-spacing="10" fill="#c9a44a" opacity="0.75">BROTHERHOOD</text>
+</svg>

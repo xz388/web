@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1.0">
+<title>BrotherHood — Mafia</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600;700;800&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-font-smoothing:antialiased}
+body{background:#050508;color:#e8e8f0;font-family:'Tajawal','Inter',sans-serif;min-height:100vh;overflow-x:hidden}
+.scanlines{position:fixed;inset:0;pointer-events:none;z-index:9999;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(255,255,255,.008) 2px,rgba(255,255,255,.008) 4px)}
+.conic-bg{position:fixed;inset:-40%;background:conic-gradient(from 20deg at 50% 50%,transparent 0%,rgba(255,215,0,.018) 18%,transparent 32%,rgba(150,60,220,.02) 55%,transparent 70%);animation:spin 40s linear infinite;pointer-events:none;z-index:-1}
+@keyframes spin{100%{transform:rotate(360deg)}}
+
+/* nav */
+.top-nav{position:fixed;direction:ltr!important;top:0;left:0;right:0;z-index:900;display:flex;align-items:center;justify-content:center;padding:8px 14px;background:rgba(5,5,10,.85);backdrop-filter:blur(16px);border-bottom:1px solid rgba(255,255,255,.04)}
+.nav-inner{max-width:1100px;width:100%;display:flex;align-items:center;position:relative;justify-content:center;min-height:34px}
+.hamburger{position:absolute;left:0;width:34px;height:34px;display:flex;flex-direction:column;justify-content:center;align-items:center;cursor:pointer;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.05);border-radius:8px;transition:.3s;z-index:2}
+.hamburger:hover{background:rgba(255,255,255,.06);border-color:rgba(255,215,0,.15)}
+.hamburger span{display:block;width:16px;height:2px;background:#707090;margin:2px 0;transition:.35s;border-radius:2px}
+.hamburger.active span{background:#ffd700}.hamburger.active span:nth-child(1){transform:rotate(45deg) translate(4px,4px)}.hamburger.active span:nth-child(2){opacity:0;transform:scaleX(0)}.hamburger.active span:nth-child(3){transform:rotate(-45deg) translate(4px,-4px)}
+.nav-center{display:flex;gap:4px;flex-wrap:wrap;justify-content:center;z-index:1}
+.nav-btn,.menu-item{display:inline-flex;align-items:center;padding:7px 12px;border-radius:8px;border:1px solid rgba(255,255,255,.03);background:rgba(255,255,255,.015);color:#707090;font-size:.5rem;font-weight:700;letter-spacing:1.5px;text-transform:uppercase;cursor:pointer;transition:.3s;text-decoration:none;font-family:'Inter',sans-serif}
+.nav-btn:hover,.menu-item:hover{background:rgba(255,255,255,.05);color:#e0e0f0}
+.nav-btn.active{background:rgba(255,215,0,.06);color:#ffd700;border-color:rgba(255,215,0,.15)}
+.lang-btn{position:absolute;right:0;width:34px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:8px;border:1px solid rgba(255,255,255,.04);background:rgba(255,255,255,.02);color:#707090;font-size:.85rem;cursor:pointer;z-index:2}
+.menu-backdrop{position:fixed;inset:0;z-index:998;background:rgba(0,0,0,.5);backdrop-filter:blur(4px);opacity:0;pointer-events:none;transition:.4s}
+.menu-backdrop.show{opacity:1;pointer-events:auto}
+.menu-overlay{position:fixed;top:0;left:-75%;width:75%;max-width:320px;min-width:240px;height:100vh;z-index:999;background:linear-gradient(170deg,rgba(8,8,22,.98),rgba(15,10,30,.97));backdrop-filter:blur(28px);border-right:1px solid rgba(255,255,255,.03);transition:.45s;padding:68px 16px 20px;overflow-y:auto;direction:ltr}
+.menu-overlay.open{left:0}.menu-header{font-size:.4rem;letter-spacing:3px;text-transform:uppercase;color:#454560;padding:0 12px 16px;font-weight:700}
+.menu-item{display:flex;gap:12px;width:100%;text-align:left;padding:12px 14px;border-radius:10px;font-size:.55rem;border:none;background:none}
+.menu-item.active{background:rgba(255,215,0,.05);color:#ffd700}.menu-item .icon{font-size:.9rem;width:24px;text-align:center}
+.menu-divider{height:1px;background:rgba(255,255,255,.05);margin:12px 8px}
+
+/* chooser */
+#tapOverlay{position:fixed;inset:0;z-index:10000;background:radial-gradient(ellipse at 50% 50%,rgba(10,10,30,.96),rgba(5,5,10,.99));backdrop-filter:blur(20px);display:flex;align-items:center;justify-content:center;cursor:pointer;transition:opacity .8s,visibility .8s}
+#tapOverlay.hidden{opacity:0;visibility:hidden;pointer-events:none}
+@keyframes tapPulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.02);opacity:.85}}
+
+/* page */
+.page{padding:86px 18px 40px;min-height:100vh;position:relative}
+.inner{max-width:820px;margin:0 auto}
+.hd{text-align:center;margin-bottom:22px;animation:fu .5s ease both}
+.tg h1{font-family:'Orbitron',monospace;font-size:1.4rem;color:#ffd700;letter-spacing:4px;text-shadow:0 0 24px rgba(255,215,0,.15)}
+.tg span{display:block;margin-top:6px;font-size:.6rem;color:#5555aa;letter-spacing:2px;text-transform:uppercase}
+@keyframes fu{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
+.hidden{display:none!important}
+
+/* game ui */
+.wrap{display:flex;flex-direction:column;gap:14px;direction:rtl}
+.panel{background:linear-gradient(150deg,rgba(255,255,255,.035),rgba(255,255,255,.008));border:1px solid rgba(255,215,0,.08);border-radius:16px;padding:18px;box-shadow:0 16px 40px rgba(0,0,0,.25);animation:fu .4s ease both}
+.center{text-align:center}
+.logo{width:96px;height:96px;object-fit:contain;filter:drop-shadow(0 0 18px rgba(255,215,0,.25));margin-bottom:6px}
+.title{font-family:'Orbitron',monospace;font-size:1.6rem;letter-spacing:4px;color:#ffd700;margin-bottom:6px}
+.sub{font-size:.75rem;color:#6a6aaa;margin-bottom:18px;line-height:1.9}
+.field{width:100%;max-width:320px;margin:0 auto 12px;display:block;padding:13px 16px;border-radius:10px;border:1px solid rgba(255,215,0,.15);background:rgba(0,0,0,.35);color:#fff;font-family:'Tajawal',sans-serif;font-size:1rem;outline:none;transition:.3s;text-align:center}
+.field:focus{border-color:rgba(255,215,0,.5);box-shadow:0 0 20px rgba(255,215,0,.08)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:11px 20px;border-radius:10px;border:1px solid rgba(255,215,0,.14);background:rgba(255,215,0,.05);color:#ffd700;font-family:'Tajawal',sans-serif;font-weight:700;font-size:.85rem;cursor:pointer;transition:.25s;letter-spacing:.5px}
+.btn:hover{background:rgba(255,215,0,.12);transform:translateY(-1px)}
+.btn.primary{background:linear-gradient(135deg,#ffd700,#c89000);color:#080810;border-color:transparent}
+.btn.ghost{background:rgba(255,255,255,.02);color:#9a9ac0;border-color:rgba(255,255,255,.06)}
+.btn.danger{background:rgba(255,80,80,.08);color:#ff8a8a;border-color:rgba(255,80,80,.16)}
+.btn.small{padding:7px 12px;font-size:.7rem}
+.btn:disabled{opacity:.35;cursor:not-allowed;transform:none}
+.btnrow{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:10px}
+.note{font-size:.7rem;color:#55558a;line-height:1.9;margin-top:10px}
+.code{font-family:'Orbitron',monospace;font-size:2.6rem;letter-spacing:10px;color:#ffd700;text-shadow:0 0 26px rgba(255,215,0,.25);margin:8px 0}
+.players{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:8px;margin-top:12px}
+.player{padding:11px;border-radius:10px;background:rgba(255,255,255,.02);border:1px solid rgba(255,255,255,.05);font-size:.78rem;display:flex;justify-content:space-between;align-items:center;gap:6px}
+.player.me{border-color:rgba(255,215,0,.28);background:rgba(255,215,0,.04)}
+.player.dead{opacity:.42;text-decoration:line-through}
+.player .role{font-size:1rem}
+.hud{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap;font-size:.75rem;color:#8888b0}
+.hud b{color:#ffd700}
+.timer{font-family:'Orbitron',monospace;font-size:1.1rem;color:#ffd700}
+.badge{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:20px;background:rgba(255,215,0,.06);border:1px solid rgba(255,215,0,.15);color:#ffd700;font-size:.72rem}
+.grid{display:grid;grid-template-columns:1.25fr .85fr;gap:14px}
+@media(max-width:700px){.grid{grid-template-columns:1fr}.code{font-size:2rem}.hud{font-size:.65rem}}
+.phase-title{font-family:'Orbitron',monospace;font-size:.85rem;color:#ffd700;letter-spacing:2px;margin-bottom:10px}
+.picker{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin:10px 0}
+.pbtn{padding:10px;border-radius:9px;border:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.02);color:#c8c8e8;cursor:pointer;transition:.2s;font-family:'Tajawal',sans-serif;font-size:.78rem}
+.pbtn:hover{border-color:rgba(255,215,0,.25);color:#fff}
+.pbtn.sel{background:rgba(255,215,0,.12);border-color:#ffd700;color:#ffd700}
+.confirm{display:flex;gap:8px;margin-top:10px}
+.chat{margin-top:16px;border-top:1px solid rgba(255,255,255,.05);padding-top:12px}
+.chat-head{font-size:.7rem;color:#55558a;letter-spacing:1px;margin-bottom:8px;text-transform:uppercase}
+.chat-log{height:170px;overflow-y:auto;padding:10px;border-radius:10px;background:rgba(0,0,0,.25);border:1px solid rgba(255,255,255,.04);font-size:.75rem;line-height:1.8}
+.chat-log.private{background:rgba(120,30,30,.08);border-color:rgba(255,80,80,.12)}
+.msg{margin-bottom:7px;word-break:break-word}.msg b{color:#ffd700}.msg.me b{color:#8fd0ff}.msg.sys{color:#66669a;font-style:italic}
+.chat-input{display:flex;gap:8px;margin-top:8px}
+.chat-input input{flex:1;padding:9px 12px;border-radius:9px;border:1px solid rgba(255,255,255,.07);background:rgba(0,0,0,.3);color:#fff;outline:none;font-family:'Tajawal',sans-serif;font-size:.78rem}
+.chat-input input:focus{border-color:rgba(255,215,0,.3)}
+.spectator{padding:12px;border-radius:10px;background:rgba(120,120,160,.06);border:1px solid rgba(255,255,255,.05);font-size:.75rem;color:#7777a8;line-height:1.9}
+.reveal{position:fixed;inset:0;z-index:950;display:flex;align-items:center;justify-content:center;background:radial-gradient(circle,rgba(20,10,35,.96),rgba(3,3,8,.99));backdrop-filter:blur(14px)}
+.reveal-card{text-align:center;padding:40px;border-radius:22px;border:1px solid rgba(255,215,0,.18);background:linear-gradient(160deg,rgba(255,215,0,.06),rgba(120,40,180,.05));box-shadow:0 0 60px rgba(255,215,0,.07);animation:revealIn .7s cubic-bezier(.2,1,.3,1) both}
+@keyframes revealIn{from{opacity:0;transform:scale(.7) rotateY(30deg)}to{opacity:1;transform:none}}
+.reveal-icon{font-size:4.2rem;filter:drop-shadow(0 0 22px rgba(255,215,0,.35));margin-bottom:10px}
+.reveal-name{font-family:'Orbitron',monospace;font-size:1.8rem;color:#ffd700;letter-spacing:5px}
+.reveal-sub{margin-top:10px;color:#7777aa;font-size:.75rem}
+.intel{margin-top:10px;padding:10px;border-radius:9px;background:rgba(100,180,255,.06);border:1px solid rgba(100,180,255,.14);font-size:.75rem;color:#9fc8ff;line-height:1.8}
+.result{font-family:'Orbitron',monospace;font-size:1.4rem;letter-spacing:3px}
+.details{font-size:.75rem;color:#7777a0;margin-top:14px;line-height:1.9}
+.details summary{cursor:pointer;color:#ffd700}
+html[dir="rtl"] {font-size:18px}
+</style>
+</head>
+<body class="scanlines">
+<div class="conic-bg"></div>
+<div class="top-nav" dir="ltr">
+  <div class="nav-inner">
+    <div class="hamburger" id="hamburger" onclick="toggleMenu()"><span></span><span></span><span></span></div>
+    <div class="nav-center">
+      <a href="index.html" class="nav-btn" data-i18n="navHome">Home</a>
+      <a href="leaderboard.html" class="nav-btn" data-i18n="navLeaderboard">Leaderboard</a>
+      <a href="world-records.html" class="nav-btn" data-i18n="navWorldRecords">World Records</a>
+      <a href="wrpg.html" class="nav-btn">W R P G</a>
+      <a href="games.html" class="nav-btn active" data-i18n="navGames">Games</a>
+      <a href="server-status.html" class="nav-btn" data-i18n="navServer">Server</a>
+    </div>
+    <button class="lang-btn" onclick="toggleLang()" title="Language">🌐</button>
+  </div>
+</div>
+<div class="menu-backdrop" id="menuBackdrop" onclick="closeMenu()"></div>
+<div class="menu-overlay" id="menuOverlay">
+  <div class="menu-header">Navigate</div>
+  <a href="index.html" class="menu-item" data-i18n="navHome"><span class="icon">🏠</span> <span class="text">Home</span></a>
+  <a href="leaderboard.html" class="menu-item" data-i18n="navLeaderboard"><span class="icon">📊</span> <span class="text">Leaderboard</span></a>
+  <a href="world-records.html" class="menu-item" data-i18n="menuWorldRecords"><span class="icon">🏆</span> <span class="text">World Records</span></a>
+  <a href="wrpg.html" class="menu-item"><span class="icon">📈</span> <span class="text">W R P G</span></a>
+  <a href="games.html" class="menu-item active" data-i18n="menuGames"><span class="icon">🎮</span> <span class="text">Games</span></a>
+  <a href="server-status.html" class="menu-item" data-i18n="navServer"><span class="icon">🖥️</span> <span class="text">Server</span></a>
+  <a href="archive.html" class="menu-item" data-i18n="menuArchive"><span class="icon">📦</span> <span class="text">Archive</span></a>
+  <div class="menu-divider"></div>
+  <button class="menu-item" onclick="toggleLang()" data-i18n="menuLanguage"><span class="icon">🌐</span> <span class="text">Language</span></button>
+</div>
+<div id="tapOverlay" onclick="handleTap()">
+  <div style="text-align:center;animation:tapPulse 2s ease-in-out infinite">
+    <div style="font-size:3.5rem;color:#ffd700;text-shadow:0 0 40px rgba(255,215,0,.3);margin-bottom:12px">🌐</div>
+    <div style="font-family:'Orbitron',monospace;font-size:1.3rem;font-weight:700;color:#ffd700;letter-spacing:4px;margin-bottom:6px">Choose Your Language</div>
+    <div style="font-size:.7rem;color:#6666aa;margin-bottom:18px;letter-spacing:2px">اختر لغتك</div>
+    <div style="display:flex;gap:12px;justify-content:center">
+      <div onclick="event.stopPropagation();setLang('en')" style="padding:10px 28px;border-radius:12px;border:1px solid rgba(255,255,255,.1);background:rgba(255,255,255,.03);color:#e0e0f0;font-size:.65rem;font-weight:700;letter-spacing:2px;cursor:pointer">🇬🇧 English</div>
+      <div onclick="event.stopPropagation();setLang('ar')" style="padding:10px 28px;border-radius:12px;border:1px solid rgba(255,215,0,.15);background:rgba(255,215,0,.05);color:#ffd700;font-size:.65rem;font-weight:700;letter-spacing:2px;cursor:pointer">🇸🇦 العربية</div>
+    </div>
+  </div>
+</div>
+<script>try{var _l=localStorage.getItem('bhLang');if(_l==='en'||_l==='ar')document.getElementById('tapOverlay').classList.add('hidden')}catch(e){}</script>
+
+<div class="page">
+ <div class="inner">
+  <div class="hd"><div class="tg"><h1>✦ MAFIA ✦</h1><span>BrotherHood — Online Game</span></div></div>
+
+  <div id="entry" class="panel center">
+    <img class="logo" src="mafia-logo.svg" alt="Mafia logo">
+    <div class="title">MAFIA</div>
+    <div class="sub">اكتب اسمك عشان تدخل اللعبة</div>
+    <input id="nameInput" class="field" maxlength="20" placeholder="اسمك هنا" autocomplete="off">
+    <div class="btnrow"><button id="nameNext" class="btn primary">كمل</button></div>
+    <details class="details">
+      <summary>شرح مختصر للعبة</summary>
+      <div style="text-align:right;margin-top:8px">فيه قاتل/قاتلة، طبيب، محقق، وباقي مواطنين. القاتل يذبح، الطبيب يحمي، المحقق يعرف الحقيقة، وبعدين الكل يتكلم ويصوّت. يفوز المواطنين لو طلّعوا كل القتلة، ويفوز القتلة لو صار عددهم مثل عدد المواطنين الأحياء.</div>
+    </details>
+  </div>
+
+  <div id="choose" class="panel center hidden">
+    <img class="logo" src="mafia-logo.svg" alt="Mafia logo" style="width:70px;height:70px">
+    <div class="phase-title" id="chooseName"></div>
+    <div class="btnrow">
+      <button id="createRoom" class="btn primary">انشاء غرفه</button>
+      <button id="joinRoom" class="btn ghost">انضمام الى غرفه</button>
+    </div>
+    <div class="note">الحد الأدنى 5 لاعبين عشان تبدأ اللعبة.</div>
+  </div>
+
+  <div id="joinBox" class="panel center hidden">
+    <div class="phase-title">ادخل كود الغرفة</div>
+    <input id="joinCode" class="field" inputmode="numeric" pattern="[0-9]*" maxlength="2" oninput="this.value=normalizeCode(this.value)" placeholder="مثال: 48" autocomplete="off">
+    <div class="btnrow">
+      <button id="joinConfirm" class="btn primary">انضمام</button>
+      <button id="joinBack" class="btn ghost">رجوع</button>
+    </div>
+  </div>
+
+  <div id="lobby" class="panel center hidden">
+    <div class="phase-title">كود غرفتك</div>
+    <div class="code" id="lobbyCode">--</div>
+    <div class="note">شارك الكود مع أصحابك عشان يدخلوا معك.</div>
+    <div class="players" id="lobbyPlayers"></div>
+    <div class="btnrow"><button id="startGame" class="btn primary hidden">ابدأ</button></div>
+    <div class="note" id="lobbyHint"></div>
+  </div>
+
+  <div id="game" class="wrap hidden">
+    <div class="panel">
+      <div class="hud">
+        <span>الجولة <b id="roundNum">1</b></span>
+        <span>الحالة: <b id="phaseLabel">—</b></span>
+        <span class="timer" id="timerLabel" data-deadline="0">--</span>
+      </div>
+      <div class="btnrow" style="justify-content:space-between;margin-top:10px">
+        <span class="badge" id="myRoleBadge">دوري: —</span>
+        <span class="badge" id="lastNightBadge"></span>
+      </div>
+    </div>
+
+    <div id="reveal" class="reveal hidden">
+      <div class="reveal-card">
+        <div class="reveal-icon" id="revealIcon">🎭</div>
+        <div class="reveal-name" id="revealName">—</div>
+        <div class="reveal-sub" id="revealSub">هذه وظيفتك لهذه اللعبة</div>
+        <div class="reveal-sub timer" id="revealTimer" data-deadline="0">7</div>
+      </div>
+    </div>
+
+    <div class="grid">
+      <div class="panel" id="mainPanel"></div>
+      <div class="panel" id="sidePanel"></div>
+    </div>
+  </div>
+ </div>
+</div>
+
+<script>
+/* ================= FIREBASE GAME STATE ================= */
+var DB='https://webb-d05d3-default-rtdb.firebaseio.com/games/mafia/rooms';
+var POLL_MS=800;
+var uid='',myName='',code='',room=null,busy=false,advancing=false,lastJson='';
+var publicDraft='',killerDraft='',chatWasBottom=true;
+var roleIcons={killer:'🔪',doctor:'💉',detective:'🔍',citizen:'👤'};
+var roleNames={killer:'قاتل',doctor:'طبيب',detective:'محقق',citizen:'مواطن'};
+var phaseNames={lobby:'اللوبي',reveal:'كشف الأدوار',nightKill:'دور القاتل',nightDoctor:'دور الطبيب',nightDetective:'دور المحقق',day:'نقاش',choice:'اختيار التصويت',vote:'تصويت',ended:'انتهت'};
+var SCREENS=['entry','choose','joinBox','lobby','game'];
+
+function api(method,path,data){
+  var opt={method:method};
+  if(data!==undefined){opt.headers={'Content-Type':'application/json'};opt.body=JSON.stringify(data)}
+  return fetch(DB+path+'.json',opt).then(function(r){return r.json()});
+}
+function patch(path,data,cb){return api('PATCH',path,data).then(function(){if(cb)cb();lastJson='';poll()}).catch(function(){if(cb)cb();lastJson='';poll()})}
+/* Firebase لا يقبل مفاتيح تحتوي على / — نكتب كل قيمة في مسارها مباشرة */
+function commit(updates,cb){
+  var ps=Object.keys(updates||{}).map(function(p){return api('PUT','/'+code+'/'+p,updates[p])});
+  return Promise.all(ps).then(function(){if(cb)cb();lastJson='';poll()}).catch(function(){if(cb)cb();lastJson='';poll()});
+}
+function setOne(p,v,cb){var u={};u[p]=v;return commit(u,cb)}
+function showScreen(id){SCREENS.forEach(function(s){document.getElementById(s).classList.toggle('hidden',s!==id)})}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function initIdentity(){
+  try{uid=localStorage.getItem('mafiaUid')||'';if(!uid){uid='u'+Date.now().toString(36)+Math.random().toString(36).slice(2,9);localStorage.setItem('mafiaUid',uid)}myName=localStorage.getItem('mafiaName')||''}catch(e){uid='u'+Date.now();myName=''}
+}
+function nextFromName(){
+  var v=document.getElementById('nameInput').value.trim();
+  if(!v){alert('اكتب اسمك أول');return}
+  myName=v.slice(0,20);
+  try{localStorage.setItem('mafiaName',myName)}catch(e){}
+  document.getElementById('chooseName').textContent='أهلاً '+myName;
+  showScreen('choose');
+}
+function normalizeCode(v){return String(v||'').replace(/\D/g,'').slice(0,2)}
+
+function createRoom(){
+  api('GET','').then(function(all){
+    var used={};Object.keys(all||{}).forEach(function(k){used[k]=true});
+    var newCode='';
+    for(var i=0;i<80;i++){var c=String(10+Math.floor(Math.random()*90));if(!used[c]){newCode=c;break}}
+    if(!newCode){alert('كل الغرف مشغولة حالياً');return}
+    var players={};players[uid]={name:myName,joined:Date.now()};
+    return api('PUT','/'+newCode,{code:newCode,leader:uid,created:Date.now(),phase:'lobby',players:players,round:1}).then(function(){enterRoom(newCode)});
+  }).catch(function(){alert('ما قدرت أنشئ الغرفة، جرب مرة ثانية')});
+}
+function joinRoom(raw){
+  var c=normalizeCode(raw);
+  if(c.length!==2){alert('الكود لازم يكون رقمين');return}
+  api('GET','/'+c).then(function(r){
+    if(!r){alert('ما فيه غرفة بهذا الكود');return}
+    var players=r.players||{};
+    if(players[uid]){enterRoom(c);return}
+    if(r.phase!=='lobby'){alert('اللعبة بدأت بالفعل');return}
+    if(Object.keys(players).length>=12){alert('الغرفة مليانة');return}
+    players[uid]={name:myName,joined:Date.now()};
+    return api('PUT','/'+c+'/players/'+uid,players[uid]).then(function(){enterRoom(c)});
+  }).catch(function(){alert('ما قدرت أدخل الغرفة')});
+}
+function enterRoom(c){
+  code=c;room=null;lastJson='';
+  try{localStorage.setItem('mafiaRoom',c)}catch(e){}
+  showScreen('lobby');poll();
+  if(!pollTimer)pollTimer=setInterval(poll,POLL_MS);
+}
+var pollTimer=null;
+function stopPoll(){if(pollTimer){clearInterval(pollTimer);pollTimer=null}}
+function poll(){
+  if(!code||busy)return;busy=true;
+  api('GET','/'+code).then(function(r){
+    busy=false;
+    if(!r){stopPoll();try{localStorage.removeItem('mafiaRoom')}catch(e){};showScreen('entry');alert('الغرفة ما عادت موجودة');return}
+    room=r;
+    var j=JSON.stringify(r);
+    if(j!==lastJson){lastJson=j;renderUI()}
+    maybeAdvance();updateTimers();
+  }).catch(function(){busy=false});
+}
+
+/* ================= RENDER ================= */
+function idsOf(r){return Object.keys((r&&r.players)||{})}
+function nameOf(r,id){return ((r&&r.players&&r.players[id])||{}).name||'لاعب'}
+function deathsOf(r){return (r&&r.deaths)||{}}
+function aliveIds(r,d){d=d||deathsOf(r);return idsOf(r).filter(function(id){return !d[id]})}
+function killerIds(r,d){return aliveIds(r,d).filter(function(id){return ((r&&r.roles||{})[id])==='killer'})}
+function roleOf(id){return ((room&&room.roles||{})[id])||'citizen'}
+function isDead(id){return !!deathsOf(room)[id]}
+function myRole(){return roleOf(uid)}
+function alivePlayersHtml(r){
+  var d=deathsOf(r),ids=idsOf(r);
+  if(!ids.length)return '<div class="note">لا يوجد لاعبين بعد</div>';
+  return ids.map(function(id){
+    var dead=!!d[id],showRole=id===uid||dead;
+    return '<div class="player '+(id===uid?'me ':'')+(dead?'dead':'')+'"><span>'+esc(nameOf(r,id))+(id===((r||{}).leader)?' 👑':'')+'</span><span class="role">'+(showRole?roleIcons[roleOfFor(r,id)]:'❔')+'</span></div>';
+  }).join('');
+}
+function roleOfFor(r,id){return ((r&&r.roles||{})[id])||'citizen'}
+function renderUI(){
+  if(!room)return;
+  var phase=room.phase||'lobby';
+  if(phase==='lobby'){
+    showScreen('lobby');
+    document.getElementById('lobbyCode').textContent=code;
+    document.getElementById('lobbyPlayers').innerHTML=alivePlayersHtml(room);
+    var n=idsOf(room).length,leader=room.leader===uid;
+    var btn=document.getElementById('startGame');
+    btn.classList.toggle('hidden',!leader);
+    btn.disabled=n<5;
+    document.getElementById('lobbyHint').textContent=leader?(n<5?'تحتاج '+(5-n)+' لاعبين قبل البدأ':'أنت الليدر — اضغط ابدأ'):'بانتظار الليدر يبدأ اللعبة…';
+    btn.onclick=startGame;
+    return;
+  }
+  showScreen('game');renderGame();
+}
+function renderGame(){
+  var r=room,p=r.phase||'lobby',role=myRole();
+  document.getElementById('roundNum').textContent=r.round||1;
+  document.getElementById('phaseLabel').textContent=phaseNames[p]||p;
+  var badge=document.getElementById('myRoleBadge');
+  badge.textContent='دوري: '+roleIcons[role]+' '+roleNames[role];
+  var last=document.getElementById('lastNightBadge');
+  last.textContent=r.savedTonight?('تم إنقاذ '+nameOf(r,r.savedTonight)):(r.killedTonight?('قُتل '+nameOf(r,r.killedTonight)):'');
+  renderReveal(r,role);
+  var main=document.getElementById('mainPanel'),side=document.getElementById('sidePanel');
+  var prevPublic=document.getElementById('publicLog');
+  if(prevPublic)chatWasBottom=prevPublic.scrollHeight-prevPublic.scrollTop-prevPublic.clientHeight<50;
+  main.innerHTML=renderMain(r,p,role);
+  side.innerHTML=renderSide(r,role);
+  attachChatScroll();
+  updateTimers();
+}
+function renderReveal(r,role){
+  var el=document.getElementById('reveal');
+  var on=r.phase==='reveal';
+  el.classList.toggle('hidden',!on);
+  if(on){
+    document.getElementById('revealIcon').textContent=roleIcons[role];
+    document.getElementById('revealName').textContent=roleNames[role];
+    var t=document.getElementById('revealTimer');
+    t.setAttribute('data-deadline',r.phaseEnds||0);
+  }
+}
+function renderMain(r,p,role){
+  var dead=isDead(uid),html='';
+  if(p==='ended'){
+    var w=r.winner==='killers'?'فاز القتلة':'فاز المواطنين';
+    html='<div class="phase-title">انتهت اللعبة</div><div class="result">'+w+'</div><div class="note">القاتل: '+r.winner+'</div><div class="btnrow"><button class="btn ghost" data-act="leave">العودة للغرف</button></div>';
+    return html;
+  }
+  if(p==='reveal')return '<div class="phase-title">كشف الأدوار…</div><div class="note">جاري كشف الأدوار لكل لاعب.</div>';
+  if(p==='day'){
+    html='<div class="phase-title">☀️ وقت النقاش</div><div class="note">كل لاعب حي يقدر يكتب في الشات العام. الميت يتابع فقط.</div>'+chatHtml('chat','الشات العام',false);
+    return html;
+  }
+  if(p==='choice'){
+    if(dead)html='<div class="spectator">أنت مت — تابع النقاش بس، ما تقدر تصوّت.</div>';
+    else{
+      var choice=((r.actions||{}).choice||{})[uid];
+      html='<div class="phase-title">Vote | Skip</div><div class="note">اختار: تصويت لطرد شخص، أو تخطي.</div><div class="btnrow"><button class="btn '+(choice==='vote'?'primary':'ghost')+'" data-act="choice" data-value="vote">Vote</button><button class="btn '+(choice==='skip'?'primary':'ghost')+'" data-act="choice" data-value="skip">Skip</button></div>';
+    }
+    return html+chatHtml('chat','الشات العام',false);
+  }
+  if(p==='vote'){
+    if(dead)html='<div class="spectator">أنت مت — تابع التصويت بس، ما تقدر تصوّت.</div>';
+    else html='<div class="phase-title">🗳️ صوّت لمن يطلع برا</div>'+targetPicker('vote','اختر شخص',(r.votes||{})[uid],true);
+    return html+chatHtml('chat','الشات العام',false);
+  }
+  if(dead)return '<div class="phase-title">أنت مت</div><div class="spectator">تقدر تتابع القيم بس — ما تقدر تكتب أو تصوّت. دورك انتهى.</div>';
+  if(p==='nightKill'){
+    if(role==='killer'){
+      var ks=killerIds(r),sel=((r.actions||{}).kill||{})[uid];
+      html='<div class="phase-title">🔪 اختر ضحيتك</div>'+targetPicker('kill','اختر شخص',sel,ks.length>1);
+      if(ks.length>1)html+=chatHtml('killerChat','شات القتلة (خاص)',true);
+      return html;
+    }
+    return '<div class="phase-title">🌙 الليل</div><div class="spectator">القاتل يختار ضحيته الآن…</div>';
+  }
+  if(p==='nightDoctor'){
+    if(role==='doctor'){
+      var healSel=(r.actions||{}).heal;
+      return '<div class="phase-title">💉 اختر شخص تحميه</div>'+targetPicker('heal','اختر شخص',healSel,true);
+    }
+    return '<div class="phase-title">🌙 الليل</div><div class="spectator">الطبيب يختار من يحميه…</div>';
+  }
+  if(p==='nightDetective'){
+    if(role==='detective'){
+      var detSel=(r.actions||{}).investigate;
+      return '<div class="phase-title">🔍 اختر شخص تحققه</div>'+targetPicker('investigate','اختر شخص',detSel,true);
+    }
+    return '<div class="phase-title">🌙 الليل</div><div class="spectator">المحقق يقوم بتحقيقه…</div>';
+  }
+  return '<div class="note">بانتظار الليدر…</div>';
+}
+function targetPicker(kind,label,selected,withConfirm){
+  var list=aliveIds(room).filter(function(id){
+    if(kind==='kill'||kind==='investigate')return id!==uid;
+    return true;
+  });
+  if(!list.length)return '<div class="note">ما فيه أهداف متاحة</div>';
+  var h='<div class="picker">'+list.map(function(id){
+    return '<button class="pbtn '+(selected===id?'sel':'')+'" data-act="select" data-kind="'+kind+'" data-id="'+esc(id)+'">'+esc(nameOf(room,id))+(id===uid?' (أنت)':'')+'</button>';
+  }).join('')+'</div>';
+  if(selected&&withConfirm){
+    h+='<div class="confirm"><button class="btn primary small" data-act="confirm" data-kind="'+kind+'" data-id="'+esc(selected)+'">✓ تأكيد</button><button class="btn danger small" data-act="cancel" data-kind="'+kind+'">✕ إلغاء</button></div>';
+  }
+  return h;
+}
+function chatHtml(path,title,privateChat){
+  var msgs=(path==='chat'?(room.chat||{}):(room.killerChat||{}));
+  var arr=Object.keys(msgs).sort(function(a,b){return (msgs[a].at||0)-(msgs[b].at||0)});
+  var logId=path==='chat'?'publicLog':'killerLog';
+  var inputId=path==='chat'?'publicChatInput':'killerChatInput';
+  var body=arr.map(function(k){
+    var m=msgs[k]||{};
+    if(m.uid===uid)return '<div class="msg me"><b>'+esc(m.name||'')+':</b> '+esc(m.text||'')+'</div>';
+    return '<div class="msg"><b>'+esc(m.name||'')+':</b> '+esc(m.text||'')+'</div>';
+  }).join('');
+  var canWrite=!isDead(uid)&&(path==='killerChat'?((room.phase==='nightKill')&&myRole()==='killer'):(room.phase==='day'||room.phase==='choice'||room.phase==='vote'));
+  var draft=path==='chat'?publicDraft:killerDraft;
+  return '<div class="chat"><div class="chat-head">'+esc(title)+'</div><div class="chat-log '+(privateChat?'private':'')+'" id="'+logId+'">'+(body||'<div class="msg sys">لا توجد رسائل بعد</div>')+'</div>'+
+    (canWrite?'<div class="chat-input"><input id="'+inputId+'" maxlength="300" placeholder="اكتب رسالة…" value="'+esc(draft)+'"><button class="btn small" data-act="sendchat" data-path="'+path+'">إرسال</button></div>':'<div class="note">الشات مغلق الآن</div>')+'</div>';
+}
+function attachChatScroll(){
+  ['publicLog','killerLog'].forEach(function(id){
+    var el=document.getElementById(id);if(el&&chatWasBottom)el.scrollTop=el.scrollHeight;
+  });
+}
+function renderSide(r,role){
+  var h='<div class="phase-title">اللاعبون</div>'+alivePlayersHtml(r);
+  var intel=(r.intel||{})[uid];
+  if(role==='detective'&&intel){
+    var result=intel.isKiller?'<b style="color:#ff8a8a">قاتل</b>':(intel.role==='doctor'?'مواطن ولي طبيب':'مواطن');
+    h+='<div class="intel">🔍 نتيجة تحقيقك مع <b>'+esc(intel.target||'')+'</b>: '+result+'</div>';
+  }
+  if(r.phase==='choice'){
+    var ch=(r.actions||{}).choice||{};
+    h+='<div class="note">Skip: '+Object.keys(ch).filter(function(k){return ch[k]==='skip'}).length+' — Vote: '+Object.keys(ch).filter(function(k){return ch[k]==='vote'}).length+'</div>';
+  }
+  if(r.phase==='vote'){
+    var vc=(r.votes||{})||{};
+    h+='<div class="note">عدد الأصوات المؤكدة: '+Object.keys(vc).filter(function(k){return (r.votesConfirm||{})[k]}).length+'</div>';
+  }
+  return h;
+}
+function updateTimers(){
+  var now=Date.now();
+  document.querySelectorAll('[data-deadline]').forEach(function(el){
+    var d=parseInt(el.getAttribute('data-deadline'),10);
+    var s=Math.max(0,Math.ceil(((d||now)-now)/1000));
+    el.textContent=s+'s';
+  });
+}
+
+/* ================= GAME ENGINE ================= */
+function duration(p){
+  if(p==='reveal')return 7000;
+  if(p==='nightKill'||p==='nightDoctor'||p==='nightDetective')return 15000;
+  if(p==='day')return 240000;
+  if(p==='choice')return 30000;
+  if(p==='vote')return 60000;
+  return 0;
+}
+function startGame(updates){
+  var ids=idsOf(room);
+  if(ids.length<5){alert('الحد الأدنى 5 لاعبين');return}
+  var k=1;
+  while(Math.floor((ids.length-k)/4)>k)k++;
+  var shuffled=ids.slice().sort(function(){return Math.random()-.5});
+  var roles={},killers=shuffled.slice(0,k),rest=shuffled.slice(k);
+  killers.forEach(function(id){roles[id]='killer'});
+  roles[rest[0]]='doctor';roles[rest[1]]='detective';
+  rest.slice(2).forEach(function(id){roles[id]='citizen'});
+  patch('/'+code,{phase:'reveal',phaseEnds:Date.now()+7000,roles:roles,actions:{},votes:{},votesConfirm:{},chat:{},killerChat:{},intel:{},deaths:{},winner:null,round:1,killedTonight:null,savedTonight:null});
+}
+function allKillersAgreed(r){
+  var ks=killerIds(r);if(!ks.length)return false;
+  var acts=(r.actions||{}).kill||{},conf=(r.actions||{}).killConfirm||{},first=null;
+  for(var i=0;i<ks.length;i++){
+    var t=acts[ks[i]];
+    if(!t||!conf[ks[i]])return false;
+    if(first===null)first=t;else if(first!==t)return false;
+  }
+  return true;
+}
+function doctorConfirmed(r){
+  var doc=aliveIds(r).filter(function(id){return ((r.roles||{})[id])==='doctor'})[0];
+  return !!doc&&!!((r.actions||{}).heal)&&((r.actions||{}).healConfirm===true);
+}
+function detectiveConfirmed(r){
+  var det=aliveIds(r).filter(function(id){return ((r.roles||{})[id])==='detective'})[0];
+  return !!det&&!!((r.actions||{}).investigate)&&((r.actions||{}).investigateConfirm===true);
+}
+function aliveWithUpdates(r,u){
+  var d=deathsOf(r),copy={};Object.keys(d).forEach(function(k){copy[k]=d[k]});
+  Object.keys(u||{}).forEach(function(k){
+    if(k.indexOf('deaths/')===0){var id=k.slice(7);if(u[k]===null)delete copy[id];else copy[id]=u[k]}
+  });
+  return aliveIds(r,copy);
+}
+function winnerOf(r,u){
+  var alive=aliveWithUpdates(r,u),roles=r.roles||{};
+  var k=alive.filter(function(id){return roles[id]==='killer'}).length;
+  var c=alive.length-k;
+  if(k===0)return 'citizens';
+  if(k>=c)return 'killers';
+  return null;
+}
+function resolveKill(r,u){
+  var ks=killerIds(r),acts=(r.actions||{}).kill||{};
+  if(allKillersAgreed(r))return acts[ks[0]]||null;
+  var alive=aliveIds(r),targets=[];
+  ks.forEach(function(id){var t=acts[id];if(t&&alive.indexOf(t)>=0&&targets.indexOf(t)<0)targets.push(t)});
+  if(!targets.length)return null;
+  return targets[Math.floor(Math.random()*targets.length)];
+}
+function resolveChoice(r,u){
+  var ch=(r.actions||{}).choice||{},skip=0,vote=0;
+  aliveIds(r).forEach(function(id){if(ch[id]==='skip')skip++;if(ch[id]==='vote')vote++});
+  return vote>skip?'vote':'nightKill';
+}
+function resolveVote(r,u){
+  var votes=r.votes||{},conf=r.votesConfirm||{},counts={},alive=aliveIds(r);
+  alive.forEach(function(id){var t=votes[id];if(t&&conf[id]&&alive.indexOf(t)>=0)counts[t]=(counts[t]||0)+1});
+  var targets=Object.keys(counts);if(!targets.length)return null;
+  var max=Math.max.apply(null,targets.map(function(t){return counts[t]}));
+  var tied=targets.filter(function(t){return counts[t]===max});
+  return tied.length===1?tied[0]:null;
+}
+function maybeAdvance(){
+  if(!room||advancing||!code)return;
+  var p=room.phase,now=Date.now(),end=room.phaseEnds||0;
+  if(!p||p==='lobby'||p==='ended')return;
+  if(room.leader!==uid&&room.players&&room.players[room.leader])return;
+  var key='mf_'+code+'_'+p+'_'+end;
+  try{if(localStorage.getItem(key))return}catch(e){}
+  var u={},next=null;
+  function killDeath(victim){if(victim)u['deaths/'+victim]={by:'kill',round:room.round||1}}
+  function investigate(){
+    var id=aliveIds(room).filter(function(x){return ((room.roles||{})[x])==='detective'})[0];
+    var t=(room.actions||{}).investigate,r=((room.roles||{})[t])||'citizen';
+    if(id&&t)u['intel/'+id]={target:nameOf(room,t),role:r,isKiller:r==='killer',at:now};
+  }
+  if(p==='nightKill'&&allKillersAgreed(room)){
+    var v1=resolveKill(room,u);killDeath(v1);u.killedTonight=v1||null;u.savedTonight=null;next='nightDoctor';
+  }else if(p==='nightDoctor'&&doctorConfirmed(room)){
+    var heal=(room.actions||{}).heal;
+    if(heal&&room.deaths&&room.deaths[heal]){u['deaths/'+heal]=null;u.savedTonight=heal}else u.savedTonight=null;
+    next='nightDetective';
+  }else if(p==='nightDetective'&&detectiveConfirmed(room)){
+    investigate();next='day';
+  }else if(now>=end){
+    if(p==='reveal')next='nightKill';
+    else if(p==='nightKill'){var v2=resolveKill(room,u);killDeath(v2);u.killedTonight=v2||null;u.savedTonight=null;next='nightDoctor'}
+    else if(p==='nightDoctor'){var h=(room.actions||{}).heal;if(h&&room.deaths&&room.deaths[h]){u['deaths/'+h]=null;u.savedTonight=h}else u.savedTonight=null;next='nightDetective'}
+    else if(p==='nightDetective'){investigate();next='day'}
+    else if(p==='day')next='choice';
+    else if(p==='choice')next=resolveChoice(room,u);
+    else if(p==='vote'){var out=resolveVote(room,u);if(out)u['deaths/'+out]={by:'vote',round:room.round||1};next='nightKill'}
+  }
+  if(!next)return;
+  advancing=true;
+  /* لا نحسم الفوز أثناء الليل قبل ما يكتمل دور الطبيب والمحقق */
+  var checkWin=next!=='nightDoctor'&&next!=='nightDetective';
+  var winner=checkWin?winnerOf(room,u):null;
+  if(winner){u.winner=winner;u.phase='ended';u.phaseEnds=null}
+  else{
+    u.phase=next;u.phaseEnds=now+duration(next);
+    if(next==='nightKill'){u.actions={};u.votes={};u.votesConfirm={};u.round=(room.round||1)+1;u.killedTonight=null;u.savedTonight=null}
+    if(next==='vote'){u.votes={};u.votesConfirm={}}
+  }
+  commit(u).then(function(){advancing=false;try{localStorage.setItem(key,'1')}catch(e){};lastJson='';poll()}).catch(function(){advancing=false});
+}
+
+/* ================= PLAYER ACTIONS ================= */
+function selection(kind){
+  var a=room.actions||{};
+  if(kind==='kill')return (a.kill||{})[uid];
+  if(kind==='heal')return a.heal;
+  if(kind==='investigate')return a.investigate;
+  if(kind==='vote')return (room.votes||{})[uid];
+  return null;
+}
+function doSelect(kind,id){
+  if(!room||isDead(uid))return;
+  var p=room.phase,role=myRole(),d={};
+  if(kind==='kill'&&p==='nightKill'&&role==='killer'){
+    var prev=((room.actions||{}).kill||{})[uid];
+    d['actions/kill/'+uid]=id;
+    if(prev&&prev!==id&&killerIds(room).length>1)d['actions/killConfirm/'+uid]=null;
+    if(killerIds(room).length===1)d['actions/killConfirm/'+uid]=true;
+  }else if(kind==='heal'&&p==='nightDoctor'&&role==='doctor'){
+    d={'actions/heal':id,'actions/healConfirm':null};
+  }else if(kind==='investigate'&&p==='nightDetective'&&role==='detective'){
+    d={'actions/investigate':id,'actions/investigateConfirm':null};
+  }else if(kind==='vote'&&p==='vote'){
+    d['votes/'+uid]=id;d['votesConfirm/'+uid]=null;
+  }else return;
+  commit(d);
+}
+function doConfirm(kind,id){
+  if(!room||isDead(uid))return;
+  var p=room.phase,role=myRole(),d={};
+  if(kind==='kill'&&p==='nightKill'&&role==='killer')d['actions/killConfirm/'+uid]=true;
+  else if(kind==='heal'&&p==='nightDoctor'&&role==='doctor')d['actions/healConfirm']=true;
+  else if(kind==='investigate'&&p==='nightDetective'&&role==='detective')d['actions/investigateConfirm']=true;
+  else if(kind==='vote'&&p==='vote')d['votesConfirm/'+uid]=true;
+  else return;
+  commit(d);
+}
+function doCancel(kind){
+  if(!room||isDead(uid))return;
+  var p=room.phase,role=myRole(),d={};
+  if(kind==='kill'&&p==='nightKill'&&role==='killer'){d['actions/kill/'+uid]=null;d['actions/killConfirm/'+uid]=null}
+  else if(kind==='heal'&&p==='nightDoctor'&&role==='doctor'){d['actions/heal']=null;d['actions/healConfirm']=null}
+  else if(kind==='investigate'&&p==='nightDetective'&&role==='detective'){d['actions/investigate']=null;d['actions/investigateConfirm']=null}
+  else if(kind==='vote'&&p==='vote'){d['votes/'+uid]=null;d['votesConfirm/'+uid]=null}
+  else return;
+  commit(d);
+}
+function sendChat(path){
+  if(!room||isDead(uid))return;
+  var p=room.phase,role=myRole();
+  var ok=path==='chat'?(p==='day'||p==='choice'||p==='vote'):(p==='nightKill'&&role==='killer'&&killerIds(room).length>1);
+  if(!ok)return;
+  var text=(path==='chat'?publicDraft:killerDraft).trim();
+  if(!text)return;
+  if(path==='chat')publicDraft='';else killerDraft='';
+  chatWasBottom=true;
+  api('POST','/'+code+'/'+(path==='chat'?'chat':'killerChat'),{uid:uid,name:myName,text:text.slice(0,300),at:Date.now()}).then(function(){lastJson='';poll()});
+}
+
+/* ================= EVENTS ================= */
+document.getElementById('nameNext').addEventListener('click',nextFromName);
+document.getElementById('nameInput').addEventListener('keydown',function(e){if(e.key==='Enter')nextFromName()});
+document.getElementById('createRoom').addEventListener('click',createRoom);
+document.getElementById('joinRoom').addEventListener('click',function(){showScreen('joinBox');document.getElementById('joinCode').focus()});
+document.getElementById('joinBack').addEventListener('click',function(){showScreen('choose')});
+document.getElementById('joinConfirm').addEventListener('click',function(){joinRoom(document.getElementById('joinCode').value)});
+document.getElementById('joinCode').addEventListener('keydown',function(e){if(e.key==='Enter')joinRoom(this.value)});
+document.addEventListener('input',function(e){
+  if(e.target.id==='publicChatInput')publicDraft=e.target.value;
+  if(e.target.id==='killerChatInput')killerDraft=e.target.value;
+});
+document.addEventListener('keydown',function(e){
+  if(e.key!=='Enter')return;
+  if(e.target.id==='publicChatInput')sendChat('chat');
+  if(e.target.id==='killerChatInput')sendChat('killerChat');
+});
+document.addEventListener('click',function(e){
+  var b=e.target.closest('[data-act]');if(!b)return;
+  var act=b.getAttribute('data-act'),kind=b.getAttribute('data-kind'),id=b.getAttribute('data-id');
+  if(act==='select')doSelect(kind,id);
+  else if(act==='confirm')doConfirm(kind,id);
+  else if(act==='cancel')doCancel(kind);
+  else if(act==='choice'){if(!isDead(uid))setOne('actions/choice/'+uid,b.getAttribute('data-value'))}
+  else if(act==='sendchat')sendChat(b.getAttribute('data-path'));
+  else if(act==='leave'){stopPoll();try{localStorage.removeItem('mafiaRoom')}catch(err){};room=null;showScreen('choose')}
+});
+
+/* ================= NAV + LANGUAGE + AUDIO ================= */
+var navLang={
+  en:{navHome:'Home',navLeaderboard:'Leaderboard',navWorldRecords:'World Records',navGames:'Games',navServer:'Server',menuWorldRecords:'World Records',menuGames:'Games',menuArchive:'Archive',menuLanguage:'Language'},
+  ar:{navHome:'الرئيسية',navLeaderboard:'المتصدرين',navWorldRecords:'الأرقام القياسية العالمية',navGames:'الألعاب',navServer:'السيرفر',menuWorldRecords:'الأرقام القياسية العالمية',menuGames:'الألعاب',menuArchive:'الأرشيف',menuLanguage:'اللغة'}
+};
+var currentLang='en';
+(function(){
+  document.querySelectorAll('[data-i18n]').forEach(function(el){
+    var s=el.querySelector('.text');if(s)s.setAttribute('data-i18n-orig',s.textContent);else el.setAttribute('data-i18n-orig',el.textContent);
+  });
+})();
+var audio=new Audio();audio.volume=.05;audio.src='lw/track2.mp3';
+var audioUnlockArmed=false;
+function armAudioUnlock(wasMuted){
+  if(audioUnlockArmed||wasMuted)return;audioUnlockArmed=true;
+  function unlock(){audio.muted=false;if(audio.paused){var p=audio.play();if(p&&p.catch)p.catch(function(){})}
+    ['click','touchstart','keydown','pointerdown'].forEach(function(ev){document.removeEventListener(ev,unlock,true)})}
+  ['click','touchstart','keydown','pointerdown'].forEach(function(ev){document.addEventListener(ev,unlock,true)});
+}
+function playAuto(){
+  var wasMuted=audio.muted;
+  try{var s=JSON.parse(localStorage.getItem('bhAudio')||'{}');if(typeof s.muted==='boolean'){audio.muted=s.muted;wasMuted=s.muted}if(typeof s.vol==='number')audio.volume=s.vol;if(s.src)audio.src=s.src}catch(e){}
+  var p=audio.play();if(!p||!p.catch)return;
+  p.catch(function(){audio.muted=true;var q=audio.play();if(q&&q.catch)q.catch(function(){});armAudioUnlock(wasMuted)});
+}
+function initAudio(){audio.load();playAuto()}
+function applyNavLang(){
+  var l=currentLang==='ar'?navLang.ar:navLang.en;
+  document.querySelectorAll('[data-i18n]').forEach(function(el){
+    var k=el.getAttribute('data-i18n');if(!l[k])return;
+    var s=el.querySelector('.text');if(s)s.textContent=l[k];else el.textContent=l[k];
+  });
+}
+function toggleMenu(){
+  var m=document.getElementById('menuOverlay'),b=document.getElementById('menuBackdrop'),h=document.getElementById('hamburger');
+  var open=m.classList.toggle('open');b.classList.toggle('show',open);h.classList.toggle('active',open);
+}
+function closeMenu(){document.getElementById('menuOverlay').classList.remove('open');document.getElementById('menuBackdrop').classList.remove('show');document.getElementById('hamburger').classList.remove('active')}
+function setLang(l){
+  currentLang=l;try{localStorage.setItem('bhLang',l)}catch(e){}
+  document.getElementById('tapOverlay').classList.add('hidden');
+  document.documentElement.dir=l==='ar'?'rtl':'ltr';applyNavLang();initAudio();
+  if(typeof renderUI==='function'&&room)renderUI();
+}
+function handleTap(){setLang(currentLang)}
+function toggleLang(){closeMenu();setLang(currentLang==='en'?'ar':'en')}
+setTimeout(applyNavLang,5);
+
+/* ================= BOOT ================= */
+initIdentity();
+if(myName){document.getElementById('nameInput').value=myName;document.getElementById('chooseName').textContent='أهلاً '+myName}
+(function(){
+  try{
+    var l=localStorage.getItem('bhLang');
+    if(l==='en'||l==='ar'){currentLang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';applyNavLang();initAudio()}
+    var savedRoom=localStorage.getItem('mafiaRoom');
+    if(savedRoom&&myName){code=savedRoom;showScreen('lobby');poll();pollTimer=setInterval(poll,POLL_MS)}
+  }catch(e){}
+})();
+</script>
+</body>
+</html>
