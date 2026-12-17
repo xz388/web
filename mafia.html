@@ -453,11 +453,24 @@ function renderReveal(r,role){
   }
 }
 function renderAnnounce(r){
-  var el=document.getElementById('announce'),p=r.phase,on=(p==='nightResult'||p==='voteResult');
+  var el=document.getElementById('announce'),p=r.phase;
+  var on=(p==='nightResult'||p==='voteResult'),kind=on?'result':'';
+  var text='',deadline=r.phaseEnds||0;
+  if(!on&&p==='day'&&roleOf(uid)==='detective'&&!isDead(uid)){
+    var intel=(r.intel||{})[uid];
+    if(intel&&intel.text){
+      var key='mf_'+code+'_det_'+(intel.at||''),saved=0;
+      try{saved=parseInt(localStorage.getItem(key)||'0',10)}catch(e){}
+      if(!saved){saved=Date.now()+7000;try{localStorage.setItem(key,String(saved))}catch(e){}}
+      if(Date.now()<saved){on=true;kind='detective';text='🔍 '+intel.text;deadline=saved}
+    }
+  }
   el.classList.toggle('hidden',!on);
-  if(!on)return;
-  document.getElementById('announceText').textContent=(p==='nightResult'?(r.nightMessage||''): (r.voteMessage||''))||'...';
-  document.getElementById('announceTimer').setAttribute('data-deadline',r.phaseEnds||0);
+  if(!on){el.setAttribute('data-kind','');return}
+  if(kind==='result')text=(p==='nightResult'?(r.nightMessage||''):(r.voteMessage||''))||'...';
+  el.setAttribute('data-kind',kind);
+  document.getElementById('announceText').textContent=text;
+  document.getElementById('announceTimer').setAttribute('data-deadline',deadline);
 }
 function renderMain(r,p,role){
   var dead=isDead(uid),html='';
@@ -576,6 +589,11 @@ function updateTimers(){
     var s=Math.max(0,Math.ceil(((d||now)-now)/1000));
     el.textContent=s+'s';
   });
+  var ann=document.getElementById('announce');
+  if(ann&&!ann.classList.contains('hidden')&&ann.getAttribute('data-kind')==='detective'){
+    var ad=parseInt(document.getElementById('announceTimer').getAttribute('data-deadline'),10);
+    if(ad&&now>=ad)ann.classList.add('hidden');
+  }
 }
 
 /* ================= GAME ENGINE ================= */
