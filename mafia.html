@@ -245,7 +245,37 @@ html[dir="rtl"] {font-size:18px}
 var DB='https://webb-d05d3-default-rtdb.firebaseio.com/games/mafia/rooms';
 var POLL_MS=800;
 var uid='',myName='',code='',room=null,busy=false,advancing=false,lastJson='';
+var leaving=false,pollEpoch=0;
 var publicDraft='',killerDraft='',chatWasBottom=true;
+
+/* ===== أصوات اللعبة ===== */
+var SFX={},sfxArmed=false,sfxPlayed={};
+['01','02','03','04','05','06','07','08'].forEach(function(n){
+  SFX[n]=new Audio('MP3/'+n+'.mp3');SFX[n].preload='auto';SFX[n].volume=.4;
+});
+function armSfx(){
+  if(sfxArmed)return;sfxArmed=true;
+  var a=SFX['06'],old=a.volume;a.volume=0;
+  var p=a.play();
+  if(p&&p.then)p.then(function(){a.pause();a.currentTime=0;a.volume=old}).catch(function(){a.volume=old});
+  else{a.pause();a.currentTime=0;a.volume=old}
+}
+['click','touchstart','keydown','pointerdown'].forEach(function(ev){document.addEventListener(ev,armSfx,true)});
+function playSfx(n){
+  try{
+    var a=SFX[n];if(!a)return;
+    a.pause();a.currentTime=0;
+    var p=a.play();if(p&&p.catch)p.catch(function(){armSfx()});
+  }catch(e){}
+}
+function playSfxOnce(key,n){if(sfxPlayed[key])return;sfxPlayed[key]=true;playSfx(n)}
+function roleSound(role){return role==='killer'?'01':(role==='doctor'?'02':'03')}
+function maybePlayCues(r,role){
+  var p=r.phase,end=r.phaseEnds||0;
+  if(p==='reveal')playSfxOnce(code+'_reveal_'+end+'_'+role,roleSound(role));
+  if(p==='nightResult'||p==='day'||p==='vote'||p==='voteResult')playSfxOnce(code+'_'+p+'_'+end,'04');
+  if(p==='ended'&&r.winner)playSfxOnce(code+'_end_'+r.winner,r.winner==='killers'?'07':'08');
+}
 var roleIcons={killer:'🔪',doctor:'💉',detective:'🔍',citizen:'👤'};
 var roleNames={killer:'قاتل',doctor:'طبيب',detective:'محقق',citizen:'مواطن'};
 var phaseNames={lobby:'اللوبي',reveal:'كشف الأدوار',nightKill:'دور القاتل',nightDoctor:'دور الطبيب',nightDetective:'دور المحقق',nightResult:'نتيجة الليل',day:'نقاش',choice:'اختيار التصويت',vote:'تصويت',voteResult:'نتيجة التصويت',ended:'انتهت'};
@@ -303,7 +333,7 @@ function joinRoom(raw){
   }).catch(function(){alert('ما قدرت أدخل الغرفة')});
 }
 function enterRoom(c){
-  code=c;room=null;lastJson='';
+  pollEpoch++;leaving=false;code=c;room=null;lastJson='';
   try{localStorage.setItem('mafiaRoom',c)}catch(e){}
   showScreen('lobby');poll();
   if(!pollTimer)pollTimer=setInterval(poll,POLL_MS);
@@ -322,12 +352,13 @@ function earliestPlayer(r,exclude){
   })[0];
 }
 function exitToChoose(){
-  stopPoll();code='';room=null;lastJson='';advancing=false;busy=false;
+  stopPoll();pollEpoch++;leaving=false;code='';room=null;lastJson='';advancing=false;busy=false;
   try{localStorage.removeItem('mafiaRoom')}catch(e){}
   showScreen('choose');
 }
 function leaveRoom(){
   if(!code||!room)return;
+  leaving=true;pollEpoch++;stopPoll();
   if(idsOf(room).length<=1){api('DELETE','/'+code).then(exitToChoose).catch(exitToChoose);return}
   var u={};
   if(room.phase==='lobby'){
@@ -341,9 +372,11 @@ function leaveRoom(){
   commit(u,exitToChoose);
 }
 function poll(){
-  if(!code||busy)return;busy=true;
+  if(!code||busy||leaving)return;busy=true;
+  var epoch=pollEpoch;
   api('GET','/'+code).then(function(r){
     busy=false;
+    if(epoch!==pollEpoch)return;
     if(!r){stopPoll();try{localStorage.removeItem('mafiaRoom')}catch(e){};showScreen(myName?'choose':'entry');alert('الغرفة ما عادت موجودة');return}
     room=r;
     var j=JSON.stringify(r);
@@ -399,6 +432,7 @@ function renderGame(){
   mainTimer.setAttribute('data-deadline',r.phaseEnds||0);
   renderReveal(r,role);
   renderAnnounce(r);
+  maybePlayCues(r,role);
   var main=document.getElementById('mainPanel'),side=document.getElementById('sidePanel');
   var prevPublic=document.getElementById('publicLog');
   if(prevPublic)chatWasBottom=prevPublic.scrollHeight-prevPublic.scrollTop-prevPublic.clientHeight<50;
@@ -523,8 +557,7 @@ function renderSide(r,role){
   var h='<div class="phase-title">اللاعبون</div>'+alivePlayersHtml(r);
   var intel=(r.intel||{})[uid];
   if(role==='detective'&&intel){
-    var result=intel.isKiller?'<b style="color:#ff8a8a">قاتل</b>':(intel.role==='doctor'?'مواطن ولي طبيب':'مواطن');
-    h+='<div class="intel">🔍 نتيجة تحقيقك مع <b>'+esc(intel.target||'')+'</b>: '+result+'</div>';
+    h+='<div class="intel">🔍 رسالة خاصة — '+esc(intel.text||('نتيجة تحقيقك مع '+(intel.target||'')+': '+(intel.isKiller?'قاتل':'مواطن')))+'</div>';
   }
   if(r.phase==='day'||r.phase==='choice'){
     var ch=(r.actions||{}).choice||{};
@@ -643,7 +676,19 @@ function maybeAdvance(){
   function investigate(){
     var id=aliveIds(room).filter(function(x){return ((room.roles||{})[x])==='detective'})[0];
     var t=(room.actions||{}).investigate,r=((room.roles||{})[t])||'citizen';
-    if(id&&t)u['intel/'+id]={target:nameOf(room,t),role:r,isKiller:r==='killer',at:now};
+    if(id&&t){
+      var label=r==='killer'?'قاتل':'مواطن';
+      u['intel/'+id]={target:nameOf(room,t),role:r,isKiller:r==='killer',text:'نتيجة تحقيقك مع '+nameOf(room,t)+': '+label,at:now};
+    }
+  }
+  function postDayMessages(){
+    u['chat/d'+now]={uid:'system',name:'النظام',text:'بدأ وقت النقاش',at:now,sys:true};
+    var det=aliveIds(room).filter(function(x){return ((room.roles||{})[x])==='detective'})[0];
+    var intel=u['intel/'+det]||(room.intel||{})[det];
+    if(det&&intel){
+      var label=intel.isKiller?'قاتل':'مواطن';
+      u['intel/'+det]={target:intel.target,role:intel.role,isKiller:intel.isKiller,text:'نتيجة تحقيقك مع '+intel.target+': '+label,at:now};
+    }
   }
   function prepareNightResult(){
     var kill=(room.actions||{}).pendingKill||null,heal=(room.actions||{}).heal||null;
@@ -657,7 +702,7 @@ function maybeAdvance(){
     next='nightDetective';
   }else if(p==='nightDetective'&&detectiveConfirmed(room)){
     investigate();prepareNightResult();next='nightResult';
-  }else if(p==='choice'&&allChoicesMade(room)){
+  }else if((p==='day'||p==='choice')&&allChoicesMade(room)){
     next=resolveChoice(room,u);
   }else if(p==='vote'&&allVotesConfirmed(room)){
     var out=resolveVote(room,u);
@@ -681,6 +726,7 @@ function maybeAdvance(){
     else if(p==='voteResult')next='nightKill';
   }
   if(!next)return;
+  if(next==='day')postDayMessages();
   advancing=true;
   /* لا نحسم الفوز قبل ما تظهر رسائل النتيجة */
   var checkWin=(next!=='nightDoctor'&&next!=='nightDetective'&&next!=='nightResult'&&next!=='voteResult');
@@ -717,6 +763,7 @@ function doSelect(kind,id){
   }else if(kind==='vote'&&p==='vote'){
     d['votes/'+uid]=id;d['votesConfirm/'+uid]=null;
   }else return;
+  playSfx('05');
   commit(d);
 }
 function doConfirm(kind,id){
@@ -727,6 +774,7 @@ function doConfirm(kind,id){
   else if(kind==='investigate'&&p==='nightDetective'&&role==='detective')d['actions/investigateConfirm']=true;
   else if(kind==='vote'&&p==='vote')d['votesConfirm/'+uid]=true;
   else return;
+  playSfx('06');
   commit(d);
 }
 function doCancel(kind){
@@ -785,7 +833,7 @@ document.addEventListener('click',function(e){
   else if(act==='cancel')doCancel(kind);
   else if(act==='choice'){if(!isDead(uid))setOne('actions/choice/'+uid,b.getAttribute('data-value'))}
   else if(act==='sendchat')sendChat(b.getAttribute('data-path'));
-  else if(act==='leave'){stopPoll();try{localStorage.removeItem('mafiaRoom')}catch(err){};room=null;showScreen('choose')}
+  else if(act==='leave'){pollEpoch++;stopPoll();code='';room=null;lastJson='';advancing=false;try{localStorage.removeItem('mafiaRoom')}catch(err){};showScreen('choose')}
   else if(act==='leave-game'){leaveRoom()}
 });
 
