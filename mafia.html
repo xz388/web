@@ -8,6 +8,7 @@
 <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Inter:wght@300;400;600;700;800&family=Tajawal:wght@400;700&display=swap" rel="stylesheet">
 <style>
 *{margin:0;padding:0;box-sizing:border-box;-webkit-font-smoothing:antialiased}
+html{background:#050508}
 body{background:#050508;color:#e8e8f0;font-family:'Tajawal','Inter',sans-serif;min-height:100vh;overflow-x:hidden}
 .scanlines{position:fixed;inset:0;pointer-events:none;z-index:9999;background:repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(255,255,255,.008) 2px,rgba(255,255,255,.008) 4px)}
 .conic-bg{position:fixed;inset:-40%;background:conic-gradient(from 20deg at 50% 50%,transparent 0%,rgba(255,215,0,.018) 18%,transparent 32%,rgba(150,60,220,.02) 55%,transparent 70%);animation:spin 40s linear infinite;pointer-events:none;z-index:-1}
@@ -105,7 +106,8 @@ body{background:#050508;color:#e8e8f0;font-family:'Tajawal','Inter',sans-serif;m
 html[dir="rtl"] {font-size:18px}
 </style>
 </head>
-<body class="scanlines">
+<body>
+<div class="scanlines"></div>
 <div class="conic-bg"></div>
 <div class="top-nav" dir="ltr">
   <div class="nav-inner">
