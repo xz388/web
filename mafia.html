@@ -189,7 +189,10 @@ html[dir="rtl"] {font-size:18px}
     <div class="code" id="lobbyCode">--</div>
     <div class="note">شارك الكود مع أصحابك عشان يدخلوا معك.</div>
     <div class="players" id="lobbyPlayers"></div>
-    <div class="btnrow"><button id="startGame" class="btn primary hidden">ابدأ</button></div>
+    <div class="btnrow">
+      <button id="startGame" class="btn primary hidden">ابدأ</button>
+      <button id="leaveLobby" class="btn danger">خروج من الغرفة</button>
+    </div>
     <div class="note" id="lobbyHint"></div>
   </div>
 
@@ -235,6 +238,7 @@ var phaseNames={lobby:'اللوبي',reveal:'كشف الأدوار',nightKill:'�
 var SCREENS=['entry','choose','joinBox','lobby','game'];
 
 function api(method,path,data){
+  if(method==='DELETE')return fetch(DB+path+'.json',{method:'DELETE'}).then(function(){return null});
   var opt={method:method};
   if(data!==undefined){opt.headers={'Content-Type':'application/json'};opt.body=JSON.stringify(data)}
   return fetch(DB+path+'.json',opt).then(function(r){return r.json()});
@@ -292,11 +296,35 @@ function enterRoom(c){
 }
 var pollTimer=null;
 function stopPoll(){if(pollTimer){clearInterval(pollTimer);pollTimer=null}}
+function earliestPlayer(r,exclude){
+  var all=idsOf(r),ids=all.filter(function(id){return id!==exclude});
+  if(!ids.length)return null;
+  var order={};all.forEach(function(id,i){order[id]=i});
+  return ids.slice().sort(function(a,b){
+    var ja=(((r.players||{})[a]||{}).joined)||0,jb=(((r.players||{})[b]||{}).joined)||0;
+    return ja-jb||order[a]-order[b];
+  })[0];
+}
+function exitToChoose(){
+  stopPoll();code='';room=null;lastJson='';advancing=false;busy=false;
+  try{localStorage.removeItem('mafiaRoom')}catch(e){}
+  showScreen('choose');
+}
+function leaveRoom(){
+  if(!code||!room)return;
+  if(idsOf(room).length<=1){api('DELETE','/'+code).then(exitToChoose).catch(exitToChoose);return}
+  var u={};
+  u['players/'+uid]=null;u['roles/'+uid]=null;u['deaths/'+uid]=null;
+  u['actions/kill/'+uid]=null;u['actions/killConfirm/'+uid]=null;u['actions/choice/'+uid]=null;
+  u['votes/'+uid]=null;u['votesConfirm/'+uid]=null;u['intel/'+uid]=null;
+  if(room.leader===uid){var next=earliestPlayer(room,uid);if(next)u.leader=next}
+  commit(u,exitToChoose);
+}
 function poll(){
   if(!code||busy)return;busy=true;
   api('GET','/'+code).then(function(r){
     busy=false;
-    if(!r){stopPoll();try{localStorage.removeItem('mafiaRoom')}catch(e){};showScreen('entry');alert('الغرفة ما عادت موجودة');return}
+    if(!r){stopPoll();try{localStorage.removeItem('mafiaRoom')}catch(e){};showScreen(myName?'choose':'entry');alert('الغرفة ما عادت موجودة');return}
     room=r;
     var j=JSON.stringify(r);
     if(j!==lastJson){lastJson=j;renderUI()}
@@ -663,6 +691,7 @@ document.getElementById('createRoom').addEventListener('click',createRoom);
 document.getElementById('joinRoom').addEventListener('click',function(){showScreen('joinBox');document.getElementById('joinCode').focus()});
 document.getElementById('joinBack').addEventListener('click',function(){showScreen('choose')});
 document.getElementById('joinConfirm').addEventListener('click',function(){joinRoom(document.getElementById('joinCode').value)});
+document.getElementById('leaveLobby').addEventListener('click',leaveRoom);
 document.getElementById('joinCode').addEventListener('keydown',function(e){if(e.key==='Enter')joinRoom(this.value)});
 document.addEventListener('input',function(e){
   if(e.target.id==='publicChatInput')publicDraft=e.target.value;
@@ -695,21 +724,6 @@ var currentLang='en';
     var s=el.querySelector('.text');if(s)s.setAttribute('data-i18n-orig',s.textContent);else el.setAttribute('data-i18n-orig',el.textContent);
   });
 })();
-var audio=new Audio();audio.volume=.05;audio.src='lw/track2.mp3';
-var audioUnlockArmed=false;
-function armAudioUnlock(wasMuted){
-  if(audioUnlockArmed||wasMuted)return;audioUnlockArmed=true;
-  function unlock(){audio.muted=false;if(audio.paused){var p=audio.play();if(p&&p.catch)p.catch(function(){})}
-    ['click','touchstart','keydown','pointerdown'].forEach(function(ev){document.removeEventListener(ev,unlock,true)})}
-  ['click','touchstart','keydown','pointerdown'].forEach(function(ev){document.addEventListener(ev,unlock,true)});
-}
-function playAuto(){
-  var wasMuted=audio.muted;
-  try{var s=JSON.parse(localStorage.getItem('bhAudio')||'{}');if(typeof s.muted==='boolean'){audio.muted=s.muted;wasMuted=s.muted}if(typeof s.vol==='number')audio.volume=s.vol;if(s.src)audio.src=s.src}catch(e){}
-  var p=audio.play();if(!p||!p.catch)return;
-  p.catch(function(){audio.muted=true;var q=audio.play();if(q&&q.catch)q.catch(function(){});armAudioUnlock(wasMuted)});
-}
-function initAudio(){audio.load();playAuto()}
 function applyNavLang(){
   var l=currentLang==='ar'?navLang.ar:navLang.en;
   document.querySelectorAll('[data-i18n]').forEach(function(el){
@@ -725,7 +739,7 @@ function closeMenu(){document.getElementById('menuOverlay').classList.remove('op
 function setLang(l){
   currentLang=l;try{localStorage.setItem('bhLang',l)}catch(e){}
   document.getElementById('tapOverlay').classList.add('hidden');
-  document.documentElement.dir=l==='ar'?'rtl':'ltr';applyNavLang();initAudio();
+  document.documentElement.dir=l==='ar'?'rtl':'ltr';applyNavLang();
   if(typeof renderUI==='function'&&room)renderUI();
 }
 function handleTap(){setLang(currentLang)}
@@ -738,7 +752,7 @@ if(myName){document.getElementById('nameInput').value=myName;document.getElement
 (function(){
   try{
     var l=localStorage.getItem('bhLang');
-    if(l==='en'||l==='ar'){currentLang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';applyNavLang();initAudio()}
+    if(l==='en'||l==='ar'){currentLang=l;document.documentElement.dir=l==='ar'?'rtl':'ltr';applyNavLang()}
     var savedRoom=localStorage.getItem('mafiaRoom');
     if(savedRoom&&myName){code=savedRoom;showScreen('lobby');poll();pollTimer=setInterval(poll,POLL_MS)}
   }catch(e){}
